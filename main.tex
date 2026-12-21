@@ -97,7 +97,7 @@ The paper follows a standard structure. Section~\ref{sec:sota} gives notation an
 The challenge of incorporating qualitative factors into spatial and computer experiment models has generated a rich body of literature across statistics, machine learning, and engineering optimization. Here, we establish a formal taxonomy of existing categorical covariance architectures, review regularization strategies for correlation matrices, and position the proposed RN-PLS framework against the state of the art.
 Throughout this article, we adhere to the following classical notations:
 \begin{itemize}
-    \item \textit{Matrix spaces and cones:} $\mathcal{S}^n$ denotes the real vector space of symmetric $n \times n$ matrices. $\mathcal{S}_1^n := \{ A \in \mathcal{S}^n : [A]_{j, j} = 1 \; \forall j \in \{1, \ldots, n\} \}$ is the affine subspace of symmetric matrices with unit diagonals. $\mathcal{H}_n := \{ A \in \mathcal{S}_1^n : |[A]_{j, j'}| \le 1 \; \forall 1 \le j < j' \le n \}$ denotes the compact correlation hypercube. $\mathcal{C}_n := \{ A \in \mathcal{S}_1^n : A \succ 0 \}$ denotes the open, bounded, convex \textit{correlation elliptope}, where $A \succ 0$ (resp. $A \succeq 0$) indicates \textcolor{blue}{symmetric positive definiteness (SPD)}, resp. semidefiniteness.
+    \item \textit{Matrix spaces and cones:} $\mathcal{S}^n$ denotes the real vector space of symmetric $n \times n$ matrices. $\mathcal{S}_1^n := \{ A \in \mathcal{S}^n : [A]_{j, j} = 1 \; \forall j \in \{1, \ldots, n\} \}$ is the affine subspace of symmetric matrices with unit diagonals. $\mathcal{H}_n := \{ A \in \mathcal{S}_1^n : |[A]_{j, j'}| \le 1 \; \forall 1 \le j < j' \le n \}$ denotes the compact correlation hypercube. $\mathcal{C}_n := \{ A \in \mathcal{S}_1^n : A \succ 0 \}$ denotes the open, bounded, convex \textit{correlation elliptope}, where $A \succ 0$ (resp. $A \succeq 0$) indicates \textcolor{blue}{Symmetric Positive Definiteness (SPD)}, resp. semidefiniteness.
     \item \textit{Spectral quantities and matrix operators:} $\lambda_{\min}(A)$ and $\lambda_{\max}(A)$ denote the smallest and largest eigenvalues of $A \in \mathcal{S}^n$, and $\kappa_2(A) = \lambda_{\max}(A) / \lambda_{\min}(A)$ is its 2-norm condition number. $I_n$ denotes the $n \times n$ identity matrix, $\mathds{1}_n = (1, \ldots, 1)^\top \in \mathbb{R}^n$ is the vector of all ones, and $e_m$ is the $m$-th canonical basis vector in $\mathbb{R}^D$. For two matrices $A, B$ of identical dimensions, $A \odot B$ denotes the entrywise Hadamard product with $[A \odot B]_{i, j} = [A]_{i, j} [B]_{i, j}$.
     \item \textit{Dimensions and pairwise indices:} For any integer $n \ge 2$, $\mathcal{I}_n := \{ (j, j') : 1 \le j < j' \le n \}$ denotes the set of upper-triangular index pairs with cardinality $D(n) := \frac{1}{2}n(n - 1)$. \textcolor{blue}{We} define the shorthands $D_{\inp} := D(L) = \frac{1}{2}L(L - 1)$ for the full categorical correlation space and $D_{\outp} := D(\ell) = \frac{1}{2}\ell(\ell - 1)$ for the reduced latent PLS correlation space ($\ell \ll L$).
     \item \textit{RN-PLS convention:} In the context of the categorical PLS dimension reduction, $G_* \in \mathbb{R}^{D_{\inp} \times D_{\outp}}$ refers exclusively to the row-normalized rotation matrix satisfying $\|[G_*]_{r, \cdot}\|_2 = 1$ for all rows $r \in \{1, \ldots, D_{\inp}\}$, unless explicitly qualified as raw unconstrained PLS.
@@ -703,14 +703,8 @@ The repair transformation $\Theta_{\mathrm{SPD}} = (1-\alpha)\Theta + \alpha I_L
 \label{eq:hellmann_feynman}
 \frac{\partial \eta_{\mathrm{exact}}}{\partial \theta_p} = -u_*^\top \frac{\partial \Theta}{\partial \theta_p} u_* = -2 \sum_{1 \le j < j' \le L} [u_*]_j [u_*]_{j'} \left([G_*]_{\psi(j,j',L), p}\right)^2,
 \end{equation}
-evaluating in $\mathcal{O}(D_{\outp} L^2) = O(\ell^2 L^2)$ . Finally, unlike the raw nugget $\Theta + \eta I_L$ which violates unit diagonals ($[\Theta]_{j, j} = 1 + \eta$) and distorts process variance, the shrinkage operator of Eq.~\eqnref{eq:regularization} rescales all entries symmetrically by $(1+\eta)^{-1}$, maintaining unit diagonals and ensuring positive definiteness. This multi-criteria trade-off between metric distortion and conditioning across all repair strategies, along with the exact elimination of over-shrinkage by MDG on positive correlation spectra, is illustrated empirically in Fig.~\ref{fig:phase_diagram}.
+evaluating in $\mathcal{O}(D_{\outp} L^2) = O(\ell^2 L^2)$ . Finally, unlike the raw nugget $\Theta + \eta I_L$ which violates unit diagonals ($[\Theta]_{j, j} = 1 + \eta$) and distorts process variance, the shrinkage operator of Eq.~\eqnref{eq:regularization} rescales all entries symmetrically by $(1+\eta)^{-1}$, maintaining unit diagonals and ensuring positive definiteness. This multi-criteria trade-off between metric distortion and conditioning across all repair strategies, along with the exact elimination of over-shrinkage by MDG on positive correlation spectra, is illustrated empirically in \textcolor{blue}{Fig.~\ref{fig:phase_diagram} (Appendix~\ref{subsec:app_phase_diagram})}.
 
-\begin{figure}[htbp]
-\centering
-\includegraphics[width=\textwidth]{figures/fig1_phase_diagram.pdf}
-\caption{\textcolor{blue}{Certified $\mathcal{O}(L^2)$ safe domains and MDG distortion on positive correlation blocks ($L = 20$). (a) Symmetric 2D slice $u = \hat{\rho}_{12} = \hat{\rho}_{13}$, $v = \hat{\rho}_{23}$ of $\mathcal{C}_3$: dots mark the equicorrelation boundary $-1/(L-1)$ for $L \in \{5,10,20,50\}$, the red box is the Gershgorin region, and the green band is the exact MDG-certified region (Theorem~\ref{th:reg_spd}). (b) Relative Frobenius distortion versus inter-cluster correlation $\rho_{\mathrm{out}}$ for 4 SPD clusters of 5 levels ($\rho_{\mathrm{in}} = 0.8$): MDG shrinks far less than naive Gershgorin when $\rho_{\mathrm{out}}$ is large and reaches zero shift at equicorrelation ($\rho_{\mathrm{out}} = 0.8$, Theorem~\ref{th:reg_spd}(d)).}}
-\label{fig:phase_diagram}
-\end{figure}
 
 \begin{theorem}
 \label{th:gershgorin_gradient}
@@ -953,7 +947,7 @@ The empirical frequencies in \textcolor{blue}{Table}~\ref{tab:non_spd_freq} high
     \item \textbf{Confirmation of the $\ell=2$ collapse:} For $\ell=2$, the worst $\lambda_{\min}(\Theta)$ across $L \in \{5, 10, 15, 20\}$ reach $-2.93, -7.84, -12.90$, and $-17.87$. These values provide an exact empirical verification of our previous theoretical demonstration: because $D_{\outp}=1$, RN-PLS collapses identically to the 1-parameter equicorrelation, whose minimum eigenvalue is $\lambda_{\min} = 1 + (L-1)\rho \to 1 - (L-1) = 2 - L$ as $\rho \to -1^+$. Thus, the worst-case eigenvalues match the theoretical limit $2 - L$ ($-3, -8, -13, -18$) within sampling tolerance.
     \item \textbf{Severity of negative spectra:} When non-definiteness occurs, minimum eigenvalues are heavily negative, reaching $-7.78$ for $\ell=3$ and $-17.87$ for $\ell=2$.
 \end{itemize}
-This resolves the open conjecture of \citet[Section~3.2]{saves2023high}: their preliminary tests encountered few non-SPD matrices because they tested only low dimensions ($L \le 5$) with predominantly positive correlations. In general categorical emulation, non-SPD reconstruction is the dominant outcome in high dimensions, confirming why the Gershgorin sufficient bounds (Theorem~\ref{th:spd_condition}) and regularized repair operator (Theorem~\ref{th:reg_spd}) are essential. This geometric and structural behavior is visualized in Fig.~\ref{fig:phase_diagram}: \textcolor{blue}{Panel~(a) plots the symmetric slice of $\mathcal{C}_3$ with the equicorrelation boundary points $-1/(L-1)$ and the exact Gershgorin and MDG-certified regions for $L=20$, while Panel~(b) shows on 4 positive SPD blocks ($\rho_{\mathrm{in}} = 0.8$) that MDG reduces distortion sharply as inter-cluster correlation $\rho_{\mathrm{out}}$ rises, reaching zero shift at equicorrelation ($\rho_{\mathrm{out}} = 0.8$, Theorem~\ref{th:reg_spd}(d)) and falling back to Gershgorin when $\rho_{\mathrm{out}}$ vanishes.} \textcolor{blue}{(Note: re-running the standalone script \texttt{generate\_all\_tables.py --table 4} with its current \textcolor{blue}{random-number generator} sequence yields exact agreement for $L \in \{5, 10\}$ and minor sampling deviations for $L \in \{15, 20\}$, e.g., $89.7\%$ vs.\ $88.6\%$ at $L=20, \ell=3$ and $45.7\%$ vs.\ $48.3\%$ at $L=15, \ell=2$.)}
+This resolves the open conjecture of \citet[Section~3.2]{saves2023high}: their preliminary tests encountered few non-SPD matrices because they tested only low dimensions ($L \le 5$) with predominantly positive correlations. In general categorical emulation, non-SPD reconstruction is the dominant outcome in high dimensions, confirming why the Gershgorin sufficient bounds (Theorem~\ref{th:spd_condition}) and regularized repair operator (Theorem~\ref{th:reg_spd}) are essential. This geometric and structural behavior is visualized in \textcolor{blue}{Fig.~\ref{fig:phase_diagram} (Appendix~\ref{subsec:app_phase_diagram})}: \textcolor{blue}{Panel~(a) plots the symmetric slice of $\mathcal{C}_3$ with the equicorrelation boundary points $-1/(L-1)$ and the exact Gershgorin and MDG-certified regions for $L=20$, while Panel~(b) shows on 4 positive SPD blocks ($\rho_{\mathrm{in}} = 0.8$) that MDG reduces distortion sharply as inter-cluster correlation $\rho_{\mathrm{out}}$ rises, reaching zero shift at equicorrelation ($\rho_{\mathrm{out}} = 0.8$, Theorem~\ref{th:reg_spd}(d)) and falling back to Gershgorin when $\rho_{\mathrm{out}}$ vanishes.} \textcolor{blue}{(Note: re-running the standalone script \texttt{generate\_all\_tables.py --table 4} with its current \textcolor{blue}{random-number generator} sequence yields exact agreement for $L \in \{5, 10\}$ and minor sampling deviations for $L \in \{15, 20\}$, e.g., $89.7\%$ vs.\ $88.6\%$ at $L=20, \ell=3$ and $45.7\%$ vs.\ $48.3\%$ at $L=15, \ell=2$.)}
 
 \subsection{BFGS Likelihood Optimization Runtime}
 \label{subsec:mle_optimization}
@@ -1244,6 +1238,9 @@ The author declares no conflicts of interest.
 The complete Python verification suite and benchmark artifacts are publicly available at \url{https://github.com/Paul-Saves/pls-categorical-formalization}. The open-source implementation of the proposed algorithms is integrated into SMT \citep{saves2023smt} and available at \url{https://github.com/SMTorg/smt}. Benchmark configurations and evaluation scripts are provided to facilitate independent verification and computational reproducibility.  
 \paragraph{Use of artificial intelligence.}
 The author retains full responsibility for the content of this paper, including its mathematical statements, proofs, and conclusions. Large language models provided by OpenAI and Google AI were used to assist with manuscript drafting and the development of parts of the code used in the numerical experiments. Aristotle AI was used to assist in formalizing the proofs and generated the Lean code. \textcolor{blue}{The public repository includes Lean~4 files (\texttt{FormalProofs.lean} and \texttt{AristotleExport.lean}) containing 29 formal proof goals, of which 17 are machine-checked without \texttt{sorry} and 12 are formally typed specifications; some proven goals establish supporting algebraic identities or simplified constant bounds rather than the full analytic statements. No Rocq/Coq source files are distributed in the repository.} Mathematica was used in earlier versions of the work.
+
+\backmatter
+\bibliography{main}
 
 \begin{appendices}
 
@@ -1659,10 +1656,20 @@ To check the mathematical integrity and numerical robustness of the proposed fra
     \item \textbf{Software environment:} Python 3.10 with NumPy 1.24 and SciPy 1.10. Execution platform: 12th Gen Intel Core i7, 32 GB RAM, Windows 11.
 \end{itemize}
 
-\end{appendices}
 
-\backmatter
-\bibliography{main}
+\subsection{\textcolor{blue}{Geometric Phase Diagram and MDG Block Preservation}}
+\label{subsec:app_phase_diagram}
+
+\textcolor{blue}{Figure~\ref{fig:phase_diagram} illustrates the exact certified $\mathcal{O}(L^2)$ safe regions inside the symmetric slice of $\mathcal{C}_3$ together with the Frobenius distortion comparison between fast Gershgorin and the MDG envelope on four SPD positive blocks ($L = 20$, $\rho_{\mathrm{in}} = 0.8$).}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{figures/fig1_phase_diagram.pdf}
+\caption{\textcolor{blue}{Certified $\mathcal{O}(L^2)$ safe domains and MDG distortion on positive correlation blocks ($L = 20$). (a) Symmetric 2D slice $u = \hat{\rho}_{12} = \hat{\rho}_{13}$, $v = \hat{\rho}_{23}$ of $\mathcal{C}_3$: dots mark the equicorrelation boundary $-1/(L-1)$ for $L \in \{5,10,20,50\}$, the red box is the Gershgorin region, and the green band is the exact MDG-certified region (Theorem~\ref{th:reg_spd}). (b) Relative Frobenius distortion versus inter-cluster correlation $\rho_{\mathrm{out}}$ for 4 SPD clusters of 5 levels ($\rho_{\mathrm{in}} = 0.8$): MDG shrinks far less than naive Gershgorin when $\rho_{\mathrm{out}}$ is large and reaches zero shift at equicorrelation ($\rho_{\mathrm{out}} = 0.8$, Theorem~\ref{th:reg_spd}(d)).}}
+\label{fig:phase_diagram}
+\end{figure}
+
+\end{appendices}
 
 
 \end{document}
