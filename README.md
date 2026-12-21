@@ -44,7 +44,7 @@ However, unconstrained PLS reconstruction frequently violates positive definiten
 ├── generate_all_figures.py        # Plotting script for Figures 1–5 and C1 (fig0–fig5; see notes below)
 ├── benchmark_gp_experiments.py    # Multi-start L-BFGS-B GP emulation benchmark (f1, f2, f3)
 ├── benchmark_ell_scaling.py       # Latent dimension scaling benchmark (ell in {2..8}, Figure 5)
-├── verify_theorems.py             # 14-suite Monte Carlo theorem verification harness
+├── verify_theorems.py             # 14-suite Monte-Carlo theorem verification harness
 │
 ├── FormalProofs.lean              # Lean 4 formalization (definitions, lemmas, theorems)
 ├── AristotleExport.lean           # Standalone Aristotle ATP proof goal specifications (29 goals)
@@ -82,7 +82,7 @@ To execute a rapid validation (~20-30 seconds):
 python generate_all_tables.py --quick
 ```
 
-To reproduce the exact full Monte Carlo counts reported in the manuscript (1,000 trials for Tables 2 & C2; 200 instances for Table 3; 50 replications x 5 multi-starts for Table 4):
+To reproduce the exact full Monte-Carlo counts reported in the manuscript (1,000 trials for Tables 2 & C2; 200 instances for Table 3; 50 replications x 5 multi-starts for Table 4):
 ```bash
 python generate_all_tables.py --full
 ```
@@ -108,7 +108,7 @@ python benchmark_ell_scaling.py --verify   # unit, regression & integration test
 python benchmark_ell_scaling.py --full     # 20 replications full benchmark
 ```
 
-### 4. Mathematical Proof-Checking & Monte Carlo Stress Testing
+### 4. Mathematical Proof-Checking & Monte-Carlo Stress Testing
 
 Run the companion verification suite to validate all 14 mathematical test suites (spectral gaps, Markov reversibility, equicorrelation spectra, MDG zero-shrinkage, Hilbertian chordal embeddings, Hellmann--Feynman gradients, latent dimension scaling, and boundary invariants):
 ```bash
@@ -176,12 +176,12 @@ The mapping between the manuscript theorems in `main.tex` and the Lean 4 proof g
 | Table | Title & Scope | Nature | Provenance in Code / Text |
 |---|---|---|---|
 | **Table 1** | Methodological Positioning Taxonomy | Analytical / SOTA | Section 2.2 (`tab:sota_positioning`) |
-| **Table 2** | Frequency & Severity of Non-SPD $\Theta$ across $(L, \ell)$ | Monte Carlo ($N=1{,}000$) | `generate_all_tables.py --table 4` & Section 6.1 (minor RNG diff at $L \ge 15$) |
+| **Table 2** | Frequency & Severity of Non-SPD $\Theta$ across $(L, \ell)$ | Monte-Carlo ($N=1{,}000$) | `generate_all_tables.py --table 4` & Section 6.1 (minor RNG diff at $L \ge 15$) |
 | **Table 3** | Regularization Strategy Comparison ($L=15, \ell=3$) | Benchmarks ($N=200$) | `generate_all_tables.py --table 5` & Section 6.3 |
 | **Table 4** | Condition Number $\kappa(K_{\mathrm{train}})$ and RMSE on $f_1, f_2, f_3$ | 50 Replications $\times$ 5 Starts | `generate_all_tables.py --table 6` / `benchmark_gp_experiments.py` & Section 6.3 |
 | **Table 5** | Cantilever Beam Emulation Benchmark ($L=12, d=3$) | 30 Replications (archived summary) | Section 6.4 (`tab:cantilever_benchmark`; standalone driver not included) |
 | **Table C1** | Operational Duality of Bidirectional PLS Operators | Analytical / Algebraic | Appendix C.1 (`tab:operator_comparison`) |
-| **Table C2** | Empirical Distribution of Raw PLS Row Norms ($N=1{,}000$) | Monte Carlo ($N=1{,}000$) | `generate_all_tables.py --table 3` (pure-cat. driver) & Appendix C.2 |
+| **Table C2** | Empirical Distribution of Raw PLS Row Norms ($N=1{,}000$) | Monte-Carlo ($N=1{,}000$) | `generate_all_tables.py --table 3` (pure-cat. driver) & Appendix C.2 |
 
 ### Publication Figures
 

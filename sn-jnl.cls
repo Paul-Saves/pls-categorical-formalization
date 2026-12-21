@@ -848,7 +848,7 @@
 
 
 %PAUL 
-\def\shorttitle{Partial Least Squares for Correlation Matrices: Theory and Applications}
+\def\shorttitle{Development of Partial Least Squares for Correlation Matrices: Theory and Applications}
 \def\rightmark{\shorttitle}
 \def\leftmark{\shorttitle}
 
