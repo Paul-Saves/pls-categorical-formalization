@@ -415,6 +415,11 @@ def fit_and_eval_gp(
             np.concatenate([np.log([1.0, 1.0, 1.0]), [0.0]]),
             np.concatenate([np.log([5.0, 5.0, 5.0]), [0.8]]),
         ]
+        for _ in range(n_starts - 3):
+            starts.append(np.concatenate([
+                rng.uniform(np.log(0.3), np.log(8.0), size=D_CONT),
+                [rng.uniform(lo + 0.05, 0.95)],
+            ]))
     elif strategy == "lvgp":
         n_lv = 2 * L_CAT - 3
         bounds = bounds_q + [(-3.0, 3.0)] * n_lv
@@ -431,6 +436,11 @@ def fit_and_eval_gp(
             np.concatenate([np.log([1.0, 1.0, 1.0]), rng.normal(0.0, 0.5, size=n_lv)]),
             np.concatenate([np.log([4.0, 4.0, 4.0]), rng.normal(0.0, 0.8, size=n_lv)]),
         ]
+        for _ in range(n_starts - 3):
+            starts.append(np.concatenate([
+                rng.uniform(np.log(0.3), np.log(8.0), size=D_CONT),
+                rng.normal(0.0, 0.6, size=n_lv),
+            ]))
     elif strategy == "hypersphere":
         D_full = L_CAT * (L_CAT - 1) // 2
         bounds = bounds_q + [(0.08, np.pi - 0.08)] * D_full
@@ -441,6 +451,11 @@ def fit_and_eval_gp(
             np.concatenate([np.log([1.5, 1.5, 1.5]), np.full(D_full, np.pi / 2.0)]),
             np.concatenate([np.log([3.0, 3.0, 3.0]), rng.uniform(0.5, np.pi - 0.5, size=D_full)]),
         ]
+        for _ in range(n_starts - 3):
+            starts.append(np.concatenate([
+                rng.uniform(np.log(0.3), np.log(8.0), size=D_CONT),
+                rng.uniform(0.35, np.pi - 0.35, size=D_full),
+            ]))
 
     best_fun = np.inf
     best_x = starts[0]
@@ -559,8 +574,8 @@ def _cantilever_rep_worker(args):
         res = fit_and_eval_gp(
             x_tr_u, c_tr, y_tr, x_te_u, c_te, y_te_clean,
             strategy=s, tau2=tau2, G_star=G_star, W_adj=W_adj, ell=ell, rng=rng_s,
-            n_starts=5 if s in ("nugget", "clip", "exact", "gersh", "mdg", "chordal_matern52") else 3,
-            maxiter=80 if s != "hypersphere" else 60,
+            n_starts=5,
+            maxiter=80,
         )
         if s == "mdg":
             theta_mdg = res["theta_learned"]
