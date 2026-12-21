@@ -843,12 +843,12 @@
 %
 %
 \def\opheaderfont{\reset@font\fontsize{10bp}{0bp}\selectfont}%
-\def\headerfont{\reset@font\fontsize{10bp}{0bp}\selectfont}%
+\def\headerfont{\reset@font\fontsize{8.5bp}{0bp}\selectfont}%
 \def\footerfont{\reset@font\fontsize{10bp}{0bp}\selectfont}%
 
 
 %PAUL 
-\def\shorttitle{Development of Partial Least Squares for Correlation Matrices: Theory and Applications}
+\def\shorttitle{Development of Partial Least Squares Regression for Correlation Matrices: Theory and Applications}
 \def\rightmark{\shorttitle}
 \def\leftmark{\shorttitle}
 

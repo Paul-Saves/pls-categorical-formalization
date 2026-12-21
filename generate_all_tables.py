@@ -23,6 +23,9 @@ Usage:
 
 import sys
 import argparse
+from concurrent.futures import ProcessPoolExecutor
+import json
+import pathlib
 import numpy as np
 from scipy.optimize import minimize
 import time
@@ -42,25 +45,34 @@ def build_incidence_E(L, D_in):
             m += 1
     return E
 
-def compute_raw_and_rn_pls(X_cat, y, D_out):
-    """Compute NIPALS PLS rotation matrix (both raw G_raw and row-normalized G_star)."""
-    nt, D_in = X_cat.shape
-    X_c = X_cat - np.mean(X_cat, axis=0)
+def compute_raw_and_rn_pls(X_cat, y, D_out, x_cont=None, rng=None):
+    """Compute NIPALS PLS rotation matrix (both raw G_raw and row-normalized G_star).
+    If x_cont is supplied, fits joint [X_cont, X_cat] to avoid pure-categorical Krylov degeneracy."""
+    if rng is None:
+        rng = np.random.RandomState(0)
+    if x_cont is not None:
+        X_cont_mat = np.atleast_2d(x_cont).T if np.ndim(x_cont) == 1 else np.asarray(x_cont)
+        d_cont = X_cont_mat.shape[1]
+        X_mat = np.hstack([X_cont_mat, X_cat])
+    else:
+        d_cont = 0
+        X_mat = X_cat
+    nt, p_tot = X_mat.shape
+    X_c = X_mat - np.mean(X_mat, axis=0)
     y_c = y - np.mean(y)
 
-    W = np.zeros((D_in, D_out))
-    P = np.zeros((D_in, D_out))
+    W = np.zeros((p_tot, D_out))
+    P = np.zeros((p_tot, D_out))
     E_k = X_c.copy()
     f_k = y_c.copy()
 
+    active = 0
     for k in range(D_out):
         w_k = E_k.T @ f_k
         norm_w = np.linalg.norm(w_k)
         if norm_w < 1e-12:
-            w_k = np.random.randn(D_in)
-            w_k /= np.linalg.norm(w_k)
-        else:
-            w_k /= norm_w
+            break
+        w_k /= norm_w
         
         t_k = E_k @ w_k
         norm_t = np.linalg.norm(t_k)
@@ -73,12 +85,17 @@ def compute_raw_and_rn_pls(X_cat, y, D_out):
         f_k = f_k - t_k * q_k
         W[:, k] = w_k
         P[:, k] = p_k
+        active += 1
 
-    PW = P.T @ W
+    Wa, Pa = W[:, :active], P[:, :active]
+    PW = Pa.T @ Wa
     try:
-        G_raw = W @ np.linalg.inv(PW)
+        G_a = Wa @ np.linalg.inv(PW)
     except np.linalg.LinAlgError:
-        G_raw = W
+        G_a = Wa @ np.linalg.pinv(PW)
+    G_raw_all = np.zeros((p_tot, D_out))
+    G_raw_all[:, :active] = G_a
+    G_raw = G_raw_all[d_cont:, :] if d_cont > 0 else G_raw_all
 
     row_norms = np.linalg.norm(G_raw, axis=1, keepdims=True)
     row_norms_safe = np.where(row_norms < 1e-12, 1.0, row_norms)
@@ -113,11 +130,13 @@ def apply_repair(Theta, strategy, eps=1e-4):
         eta = max(0.0, -lam_min + eps)
         return Theta + eta * np.eye(L)
     elif strategy == 'clip':
-        V, S, Vt = np.linalg.svd(Theta)
-        S_clip = np.maximum(S, eps)
-        Th_c = V @ np.diag(S_clip) @ Vt
+        vals, vecs = np.linalg.eigh(Theta)
+        vals_clip = np.maximum(vals, eps)
+        Th_c = (vecs * vals_clip) @ vecs.T
         d = np.sqrt(np.maximum(1e-12, np.diag(Th_c)))
-        return Th_c / np.outer(d, d)
+        Th_c = Th_c / np.outer(d, d)
+        np.fill_diagonal(Th_c, 1.0)
+        return Th_c
     elif strategy == 'exact':
         e = np.linalg.eigvalsh(Theta)
         lam_min = np.min(e)
@@ -174,8 +193,9 @@ def run_table_3(n_trials=1000, seed=42):
             for i, c in enumerate(cats):
                 M[i, c] = 1.0
             X_cat = M @ E
-            y = rng.randn(nt)
-            _, _, norms = compute_raw_and_rn_pls(X_cat, y, D_out)
+            x_cont = rng.uniform(0.0, 1.0, size=(nt, 1))
+            y = np.sin(2.0 * np.pi * x_cont[:, 0]) + 0.5 * np.cos(2.0 * np.pi * cats / L) + 0.2 * rng.randn(nt)
+            _, _, norms = compute_raw_and_rn_pls(X_cat, y, D_out, x_cont=x_cont, rng=rng)
             all_norms.extend(norms)
 
         min_n = float(np.min(all_norms))
@@ -183,7 +203,7 @@ def run_table_3(n_trials=1000, seed=42):
         max_n = float(np.max(all_norms))
         max_w = max_n ** 2
         print(f"{L:4d} | {ell:4d} | {min_n:10.3f} | {mean_n:10.3f} | {max_n:10.3f} | {max_w:15.2f}")
-        results.append((L, ell, min_n, mean_n, max_n, max_w))
+        results.append({"L": L, "ell": ell, "min_norm": min_n, "mean_norm": mean_n, "max_norm": max_n, "max_weight_sum": max_w})
     return results
 
 # =========================================================================
@@ -239,7 +259,7 @@ def run_table_4(n_trials=1000, seed=42):
         mean_lam = float(np.mean(min_eigs))
         worst_lam = float(np.min(min_eigs))
         print(f"{L:4d} | {ell:4d} | {rate:13.1f}% | {mean_lam:18.4f} | {worst_lam:18.4f}")
-        results.append((L, ell, rate, mean_lam, worst_lam))
+        results.append({"L": L, "ell": ell, "non_spd_rate": rate, "mean_lam_min": mean_lam, "worst_lam_min": worst_lam})
     return results
 
 # =========================================================================
@@ -322,13 +342,16 @@ def run_table_5(n_instances=200, seed=42):
 
     print(f"\n{'Strategy':<25} | {'Mean Cond kappa':<22} | {'Unit Diag?':<12} | {'Test RMSE':<20}")
     print("-" * 85)
+    t5_out = {}
     for s in strategies:
-        mean_c = np.mean(cond_records[s])
-        std_c = np.std(cond_records[s])
-        mean_r = np.mean(rmse_records[s])
-        std_r = np.std(rmse_records[s])
+        mean_c = float(np.mean(cond_records[s]))
+        std_c = float(np.std(cond_records[s]))
+        mean_r = float(np.mean(rmse_records[s]))
+        std_r = float(np.std(rmse_records[s]))
         diag_str = "No (1+eta)" if s == 'nugget' else "Yes"
         print(f"{s:<25} | ({mean_c:.2e} +/- {std_c:.2e}) | {diag_str:<12} | {mean_r:.5f} +/- {std_r:.5f}")
+        t5_out[s] = {"cond_mean": mean_c, "cond_std": std_c, "rmse_mean": mean_r, "rmse_std": std_r, "unit_diag": s != 'nugget'}
+    return t5_out
 
 # =========================================================================
 # TABLE 6: Multi-Function Benchmark (f1, f2, f3)
@@ -345,41 +368,71 @@ def f3_step_quadratic(x, c, L=15):
     step = np.where(c_arr > L / 2, 0.5, 0.0)
     return (x - 0.5)**2 + step + 0.05 * (c_arr / L)**2
 
-def run_table_6(n_reps=50, seed=42):
+def _eval_t6_worker(args):
+    fkey, rep, seed = args
+    from benchmark_gp_experiments import run_single_replication, f1_harmonic, f2_multimodal, f3_step_quadratic
+    fn_map = {'f1': f1_harmonic, 'f2': f2_multimodal, 'f3': f3_step_quadratic}
+    return fkey, rep, run_single_replication(fn_map[fkey], seed=seed + rep)
+
+
+def run_table_6(n_reps=50, seed=42, max_workers=8):
     print("\n" + "=" * 78)
-    print(f"REPRODUCING TABLE 6: Multi-Function Benchmark ({n_reps} reps, 5 multi-starts)")
+    print(f"REPRODUCING TABLE 6: Multi-Function Benchmark ({n_reps} reps, 5 multi-starts, {max_workers} workers)")
     print("=" * 78)
-    from benchmark_gp_experiments import run_single_replication
 
     test_funcs = [
-        ('Harmonic (f1)', f1_harmonic),
-        ('Multimodal (f2)', f2_multimodal),
-        ('Step / Quadratic (f3)', f3_step_quadratic)
+        ('f1', 'Harmonic (f1)'),
+        ('f2', 'Multimodal (f2)'),
+        ('f3', 'Step / Quadratic (f3)'),
     ]
-
-    for fname, fn in test_funcs:
+    out_t6 = {}
+    for fkey, fname in test_funcs:
         print(f"\nEvaluating: {fname} ({n_reps} reps, 5 strategies x 5 multi-starts)...", flush=True)
+        t_fn = time.perf_counter()
+        tasks = [(fkey, rep, seed) for rep in range(n_reps)]
+        with ProcessPoolExecutor(max_workers=max_workers) as ex:
+            rows = list(ex.map(_eval_t6_worker, tasks))
+        rows.sort(key=lambda x: x[1])
         conds = {'nugget': [], 'clip': [], 'exact': [], 'gersh': [], 'mdg': []}
         rmses = {'nugget': [], 'clip': [], 'exact': [], 'gersh': [], 'mdg': []}
-
-        for rep in range(n_reps):
-            print(f"  [Rep {rep+1:2d}/{n_reps}] optimizing 5 strategies...", end="", flush=True)
-            t_start = time.time()
-            res = run_single_replication(fn, seed=seed + rep)
-            t_elapsed = time.time() - t_start
-            print(f" completed in {t_elapsed:4.2f}s", flush=True)
+        times = {'nugget': [], 'clip': [], 'exact': [], 'gersh': [], 'mdg': []}
+        nits = {'nugget': [], 'clip': [], 'exact': [], 'gersh': [], 'mdg': []}
+        nfevs = {'nugget': [], 'clip': [], 'exact': [], 'gersh': [], 'mdg': []}
+        convs = {'nugget': [], 'clip': [], 'exact': [], 'gersh': [], 'mdg': []}
+        for _, _, res in rows:
             for s in res:
-                conds[s].append(res[s]['cond'])
-                rmses[s].append(res[s]['rmse'])
+                conds[s].append(float(res[s]['cond']))
+                rmses[s].append(float(res[s]['rmse']))
+                times[s].append(float(res[s]['runtime_s']))
+                nits[s].append(int(res[s]['nit']))
+                nfevs[s].append(int(res[s]['nfev']))
+                convs[s].append(bool(res[s]['converged']))
+        print(f"  Completed in {time.perf_counter() - t_fn:.1f}s wall-clock.", flush=True)
 
-        print(f"\n{'Strategy':<20} | {'Cond kappa(K_train)':<25} | {'RMSE (Mean +/- Std)':<22} | {'RMSE (Median [IQR])'}")
-        print("-" * 90)
+        print(f"\n{'Strategy':<12} | {'Cond kappa(K_train)':<24} | {'RMSE (Mean+/-SD)':<18} | {'Median [IQR]':<22} | {'Time(s)':>11} | {'Conv%':>6}")
+        print("-" * 104)
+        out_t6[fkey] = {}
         for s in ['nugget', 'clip', 'exact', 'gersh', 'mdg']:
-            c_m, c_s = np.mean(conds[s]), np.std(conds[s])
-            r_m, r_s = np.mean(rmses[s]), np.std(rmses[s])
-            r_med = np.median(rmses[s])
-            q25, q75 = np.percentile(rmses[s], [25, 75])
-            print(f"{s:<20} | ({c_m:.2e} +/- {c_s:.2e}) | {r_m:6.2f} +/- {r_s:<6.2f} | {r_med:6.2f} [{q25:4.2f}, {q75:4.2f}]")
+            c_m, c_s = float(np.mean(conds[s])), float(np.std(conds[s]))
+            r_m, r_s = float(np.mean(rmses[s])), float(np.std(rmses[s]))
+            r_med = float(np.median(rmses[s]))
+            q25, q75 = [float(v) for v in np.percentile(rmses[s], [25, 75])]
+            t_m, t_s = float(np.mean(times[s])), float(np.std(times[s]))
+            cv = 100.0 * float(np.mean(convs[s]))
+            print(f"{s:<12} | ({c_m:.2e} +/- {c_s:.2e}) | {r_m:6.2f} +/- {r_s:<6.2f}  | {r_med:6.2f} [{q25:4.2f}, {q75:4.2f}]   | {t_m:4.2f}+/-{t_s:4.2f} | {cv:5.1f}%")
+            out_t6[fkey][s] = {
+                "cond_mean": c_m, "cond_std": c_s,
+                "rmse_mean": r_m, "rmse_std": r_s,
+                "rmse_median": r_med, "rmse_iqr": [q25, q75],
+                "rmse_max": float(np.max(rmses[s])),
+                "runtime_mean": t_m, "runtime_std": t_s,
+                "nit_mean": float(np.mean(nits[s])), "nit_std": float(np.std(nits[s])),
+                "nfev_mean": float(np.mean(nfevs[s])), "nfev_std": float(np.std(nfevs[s])),
+                "converged_rate": float(np.mean(convs[s])),
+                "raw_cond": conds[s], "raw_rmse": rmses[s], "raw_runtime": times[s],
+                "raw_nit": nits[s], "raw_nfev": nfevs[s], "raw_converged": convs[s],
+            }
+    return out_t6
 
 # =========================================================================
 # Main Entry Point
@@ -390,6 +443,7 @@ if __name__ == '__main__':
     parser.add_argument('--quick', action='store_true', help="Run quick smoke test (small n_trials)")
     parser.add_argument('--full', action='store_true', help="Run full replication (matches manuscript exact counts)")
     parser.add_argument('--table', type=int, choices=[3, 4, 5, 6], help="Run a specific table")
+    parser.add_argument('--save-json', action='store_true', help="Save raw outputs to results/")
     args = parser.parse_args()
 
     n_t3 = 100 if args.quick else 1000
@@ -397,14 +451,24 @@ if __name__ == '__main__':
     n_t5 = 30 if args.quick else 200
     n_t6 = 5 if args.quick else 50
 
+    out_dir = pathlib.Path("results")
+    if args.save_json:
+        out_dir.mkdir(exist_ok=True)
+    summary_23c2 = {}
     if args.table == 3 or (args.table is None):
-        run_table_3(n_trials=n_t3)
+        summary_23c2["table_c2_row_norms"] = run_table_3(n_trials=n_t3)
     if args.table == 4 or (args.table is None):
-        run_table_4(n_trials=n_t4)
+        summary_23c2["table_2_non_spd"] = run_table_4(n_trials=n_t4)
     if args.table == 5 or (args.table is None):
-        run_table_5(n_instances=n_t5)
+        summary_23c2["table_3_reg_comp"] = run_table_5(n_instances=n_t5)
+    if args.save_json and summary_23c2:
+        (out_dir / "tables_2_3_c2.json").write_text(json.dumps(summary_23c2, indent=2), encoding="utf-8")
+        print("Saved results/tables_2_3_c2.json")
     if args.table == 6 or (args.table is None):
-        run_table_6(n_reps=n_t6)
+        t6 = run_table_6(n_reps=n_t6)
+        if args.save_json:
+            (out_dir / "table4_multifunc.json").write_text(json.dumps(t6, indent=2), encoding="utf-8")
+            print("Saved results/table4_multifunc.json")
 
     print("\n" + "=" * 78)
     print("ALL REQUESTED TABLES SUCCESSFULLY GENERATED FROM PYTHON PRIMITIVES.")

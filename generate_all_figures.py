@@ -16,11 +16,9 @@ Usage:
 """
 
 import os
-os.environ.setdefault("OMP_NUM_THREADS", "1")
-os.environ.setdefault("MKL_NUM_THREADS", "1")
-os.environ.setdefault("OPENBLAS_NUM_THREADS", "1")
-
 import time
+import json
+import pathlib
 import numpy as np
 import matplotlib.pyplot as plt
 import matplotlib.patches as patches
@@ -29,14 +27,14 @@ from mpl_toolkits.mplot3d.art3d import Poly3DCollection
 
 os.makedirs('figures', exist_ok=True)
 plt.rcParams.update({
-    'font.size': 11.5,
+    'font.size': 11,
     'font.family': 'sans-serif',
-    'axes.labelsize': 12.5,
-    'axes.titlesize': 13.5,
-    'xtick.labelsize': 11.0,
-    'ytick.labelsize': 11.0,
-    'legend.fontsize': 10.0,
-    'figure.titlesize': 14.5,
+    'axes.labelsize': 11.5,
+    'axes.titlesize': 12,
+    'xtick.labelsize': 10,
+    'ytick.labelsize': 10,
+    'legend.fontsize': 9.0,
+    'figure.titlesize': 13,
     'pdf.fonttype': 42,
     'ps.fonttype': 42,
     'mathtext.fontset': 'cm',
@@ -49,7 +47,7 @@ plt.rcParams.update({
 def generate_fig0():
     """Figure 0 / 1: Geometric duality between Cholesky hypersphere coordinates and 3D correlation elliptope."""
     print("Generating Figure 0 / Intro Geometry: Cholesky Hypersphere & 3D Elliptope...")
-    fig = plt.figure(figsize=(15.2, 7.2))
+    fig = plt.figure(figsize=(14.2, 6.5))
 
     # =========================================================================
     # PANEL (A): HYPERSPHERICAL CHOLESKY & DIHEDRAL HYPERPLANES (Li & Pan 2022)
@@ -67,12 +65,12 @@ def generate_fig0():
     ax1.plot(np.cos(theta_eq), np.sin(theta_eq), np.zeros_like(theta_eq), color='#7f8c8d', linestyle='--', linewidth=1.1)
 
     axis_len = 1.25
-    ax1.plot([0, axis_len], [0, 0], [0, 0], color='black', linewidth=1.4)
-    ax1.plot([0, 0], [0, axis_len], [0, 0], color='black', linewidth=1.4)
-    ax1.plot([0, 0], [0, 0], [0, axis_len], color='black', linewidth=1.4)
-    ax1.text(axis_len + 0.06, 0, 0, r'$e_1$', fontsize=13.5, fontweight='bold')
-    ax1.text(0, axis_len + 0.06, 0, r'$e_2$', fontsize=13.5, fontweight='bold')
-    ax1.text(0, 0, axis_len + 0.06, r'$e_3$', fontsize=13.5, fontweight='bold')
+    ax1.plot([0, axis_len], [0, 0], [0, 0], color='black', linewidth=1.3)
+    ax1.plot([0, 0], [0, axis_len], [0, 0], color='black', linewidth=1.3)
+    ax1.plot([0, 0], [0, 0], [0, axis_len], color='black', linewidth=1.3)
+    ax1.text(axis_len + 0.05, 0, 0, r'$e_1$', fontsize=11, fontweight='bold')
+    ax1.text(0, axis_len + 0.05, 0, r'$e_2$', fontsize=11, fontweight='bold')
+    ax1.text(0, 0, axis_len + 0.05, r'$e_3$', fontsize=11, fontweight='bold')
 
     t1 = np.array([1.0, 0.0, 0.0])
     phi21 = np.radians(55)
@@ -86,55 +84,55 @@ def generate_fig0():
     ])
 
     hp12_verts = [[ [0,0,0], t1, t2 ]]
-    poly12 = Poly3DCollection(hp12_verts, alpha=0.25, facecolor='#2ecc71', edgecolor='#27ae60', linewidth=1.3)
+    poly12 = Poly3DCollection(hp12_verts, alpha=0.25, facecolor='#2ecc71', edgecolor='#27ae60', linewidth=1.2)
     ax1.add_collection3d(poly12)
 
     hp13_verts = [[ [0,0,0], t1, t3 ]]
-    poly13 = Poly3DCollection(hp13_verts, alpha=0.25, facecolor='#9b59b6', edgecolor='#8e44ad', linewidth=1.3)
+    poly13 = Poly3DCollection(hp13_verts, alpha=0.25, facecolor='#9b59b6', edgecolor='#8e44ad', linewidth=1.2)
     ax1.add_collection3d(poly13)
 
     for vec, col in [(t1, '#e74c3c'), (t2, '#27ae60'), (t3, '#8e44ad')]:
-        ax1.quiver(0, 0, 0, vec[0], vec[1], vec[2], color=col, arrow_length_ratio=0.08, linewidth=2.6)
-        ax1.scatter([vec[0]], [vec[1]], [vec[2]], color=col, s=55)
+        ax1.quiver(0, 0, 0, vec[0], vec[1], vec[2], color=col, arrow_length_ratio=0.08, linewidth=2.4)
+        ax1.scatter([vec[0]], [vec[1]], [vec[2]], color=col, s=40)
 
     arc_r = 0.45
     arc_phi21 = np.linspace(0, phi21, 30)
-    ax1.plot(arc_r * np.cos(arc_phi21), arc_r * np.sin(arc_phi21), np.zeros_like(arc_phi21), color='#27ae60', linewidth=2.0)
-    ax1.text(0.38, 0.18, 0.02, r'$\phi_{21}$', color='#27ae60', fontsize=13, fontweight='bold')
+    ax1.plot(arc_r * np.cos(arc_phi21), arc_r * np.sin(arc_phi21), np.zeros_like(arc_phi21), color='#27ae60', linewidth=1.8)
+    ax1.text(0.38, 0.18, 0.02, r'$\phi_{21}$', color='#27ae60', fontsize=11, fontweight='bold')
 
     arc_phi31 = np.linspace(0, phi31, 30)
     v_perp = np.array([0, t3[1], t3[2]])
     v_perp = v_perp / np.linalg.norm(v_perp)
     arc31_pts = np.outer(np.cos(arc_phi31), t1) * 0.45 + np.outer(np.sin(arc_phi31), v_perp) * 0.45
-    ax1.plot(arc31_pts[:, 0], arc31_pts[:, 1], arc31_pts[:, 2], color='#8e44ad', linewidth=2.0)
-    ax1.text(0.36, 0.08, 0.18, r'$\phi_{31}$', color='#8e44ad', fontsize=13, fontweight='bold')
+    ax1.plot(arc31_pts[:, 0], arc31_pts[:, 1], arc31_pts[:, 2], color='#8e44ad', linewidth=1.8)
+    ax1.text(0.36, 0.08, 0.18, r'$\phi_{31}$', color='#8e44ad', fontsize=11, fontweight='bold')
 
     x_dihed = 0.65
     r_dihed = 0.22
     dihed_angles = np.linspace(0, phi32, 30)
     dihed_y = r_dihed * np.cos(dihed_angles)
     dihed_z = r_dihed * np.sin(dihed_angles)
-    ax1.plot(np.full_like(dihed_angles, x_dihed), dihed_y, dihed_z, color='#d35400', linewidth=2.2)
-    ax1.text(x_dihed, r_dihed * 0.82, r_dihed * 0.82, r'$\phi_{32}$', color='#d35400', fontsize=13, fontweight='bold')
+    ax1.plot(np.full_like(dihed_angles, x_dihed), dihed_y, dihed_z, color='#d35400', linewidth=2.0)
+    ax1.text(x_dihed, r_dihed * 0.8, r_dihed * 0.8, r'$\phi_{32}$', color='#d35400', fontsize=11, fontweight='bold')
 
-    ax1.plot([t2[0], t3[0]], [t2[1], t3[1]], [t2[2], t3[2]], color='#e67e22', linestyle='-', linewidth=2.8,
+    ax1.plot([t2[0], t3[0]], [t2[1], t3[1]], [t2[2], t3[2]], color='#e67e22', linestyle='-', linewidth=2.6,
              label=r'Chord $d_\Theta(2,3) = \|\widetilde{t}_2 - \widetilde{t}_3\|_2$')
 
-    ax1.text(t1[0]+0.04, t1[1]-0.05, t1[2], r'$t_1$', color='#e74c3c', fontsize=13.5, fontweight='bold')
-    ax1.text(t2[0]+0.04, t2[1]+0.04, t2[2], r'$t_2$', color='#27ae60', fontsize=13.5, fontweight='bold')
-    ax1.text(t3[0]+0.04, t3[1]+0.04, t3[2]+0.05, r'$t_3$', color='#8e44ad', fontsize=13.5, fontweight='bold')
+    ax1.text(t1[0]+0.04, t1[1]-0.05, t1[2], r'$t_1$', color='#e74c3c', fontsize=11, fontweight='bold')
+    ax1.text(t2[0]+0.04, t2[1]+0.04, t2[2], r'$t_2$', color='#27ae60', fontsize=11, fontweight='bold')
+    ax1.text(t3[0]+0.04, t3[1]+0.04, t3[2]+0.05, r'$t_3$', color='#8e44ad', fontsize=11, fontweight='bold')
 
     mid_chord = 0.5 * (t2 + t3)
     ax1.text(mid_chord[0]+0.05, mid_chord[1]+0.05, mid_chord[2]+0.08,
-             r'$d_\Theta = \sqrt{2(1 - \rho_{23})}$', color='#d35400', fontsize=12.5, fontweight='bold')
+             r'$d_\Theta = \sqrt{2(1 - \rho_{23})}$', color='#d35400', fontsize=10, fontweight='bold')
 
     ax1.set_xlim([-0.1, 1.25])
     ax1.set_ylim([-0.1, 1.25])
     ax1.set_zlim([-0.1, 1.25])
     ax1.view_init(elev=24, azim=38)
-    ax1.set_title(r'(a) Hypersphere Cholesky & Hyperplane Angles' + '\n' + r'(Li & Pan, 2022; Zhou et al., 2011; Rapisarda et al., 2007)', fontsize=13.5, pad=12)
+    ax1.set_title(r'(a) Hypersphere Cholesky & Hyperplane Angles' + '\n' + r'(Li & Pan, 2022; Zhou et al., 2011; Rapisarda et al., 2007)', fontsize=10.8, pad=10)
     ax1.axis('off')
-    ax1.legend(loc='lower left', frameon=True, fontsize=11.5)
+    ax1.legend(loc='lower left', frameon=True, fontsize=9.2)
 
     # =========================================================================
     # PANEL (B): 3D CORRELATION ELLIPTOPE C_3 & DUAL CORRESPONDENCE
@@ -168,33 +166,39 @@ def generate_fig0():
     ax2.plot_surface(R12, R13, R23_lower, color='#16a085', alpha=0.32, edgecolor='#16a085', linewidth=0.2, rstride=2, cstride=2)
 
     vertices = np.array([[1, 1, 1], [1, -1, -1], [-1, 1, -1], [-1, -1, 1]])
-    ax2.scatter(vertices[:, 0], vertices[:, 1], vertices[:, 2], color='#c0392b', s=65, zorder=10)
+    ax2.scatter(vertices[:, 0], vertices[:, 1], vertices[:, 2], color='#c0392b', s=45, zorder=10)
+    offsets = {
+        (1, 1, 1): (-0.08, -0.05, 0.14),
+        (1, -1, -1): (0.20, -0.18, -0.02),
+        (-1, 1, -1): (-0.08, 0.08, -0.16),
+        (-1, -1, 1): (-0.04, -0.04, 0.14),
+    }
     for v_pt in vertices:
-        ax2.text(v_pt[0]*1.08, v_pt[1]*1.08, v_pt[2]*1.08, f'({v_pt[0]},{v_pt[1]},{v_pt[2]})', fontsize=10.5, color='#c0392b', fontweight='bold')
+        dx, dy, dz = offsets[tuple(v_pt)]
+        ax2.text(v_pt[0]+dx, v_pt[1]+dy, v_pt[2]+dz, f'({v_pt[0]},{v_pt[1]},{v_pt[2]})', fontsize=7.8, color='#c0392b', fontweight='bold', ha='center')
 
     rho12 = float(np.dot(t1, t2))
     rho13 = float(np.dot(t1, t3))
     rho23 = float(np.dot(t2, t3))
 
-    ax2.scatter([rho12], [rho13], [rho23], color='#8e44ad', s=120, zorder=12,
+    ax2.scatter([rho12], [rho13], [rho23], color='#8e44ad', s=95, zorder=12,
                 label=r'Correlation matrix $\Theta = T T^\top \in \mathcal{C}_3$')
-    ax2.plot([rho12, rho12], [rho13, rho13], [-1, rho23], color='#8e44ad', linestyle='--', linewidth=1.3)
-    ax2.plot([rho12, rho12], [-1, rho13], [rho23, rho23], color='#8e44ad', linestyle=':', linewidth=0.9)
-    ax2.plot([-1, rho12], [rho13, rho13], [rho23, rho23], color='#8e44ad', linestyle=':', linewidth=0.9)
+    ax2.plot([rho12, rho12], [rho13, rho13], [-1, rho23], color='#8e44ad', linestyle='--', linewidth=1.2)
+    ax2.plot([rho12, rho12], [-1, rho13], [rho23, rho23], color='#8e44ad', linestyle=':', linewidth=0.8)
+    ax2.plot([-1, rho12], [rho13, rho13], [rho23, rho23], color='#8e44ad', linestyle=':', linewidth=0.8)
 
-    ax2.scatter([0], [0], [0], color='#2c3e50', s=50, zorder=11)
-    ax2.text(0.05, 0.05, 0.05, r'$I_3$', color='#2c3e50', fontsize=13, fontweight='bold')
+    ax2.scatter([0], [0], [0], color='#2c3e50', s=35, zorder=11)
+    ax2.text(-0.14, -0.14, -0.10, r'$I_3$', color='#2c3e50', fontsize=10, fontweight='bold')
 
-    ax2.set_xlabel(r'$\rho_{12} = \cos\phi_{21}$', fontsize=13.0, labelpad=7)
-    ax2.set_ylabel(r'$\rho_{13} = \cos\phi_{31}$', fontsize=13.0, labelpad=7)
-    ax2.set_zlabel(r'$\rho_{23}$', fontsize=13.0, labelpad=7)
-    ax2.tick_params(labelsize=11.0)
-    ax2.set_xlim([-1.05, 1.05])
-    ax2.set_ylim([-1.05, 1.05])
-    ax2.set_zlim([-1.05, 1.05])
-    ax2.view_init(elev=22, azim=46)
-    ax2.set_title(r'(b) Closed Correlation Elliptope $\overline{\mathcal{C}}_3 \subset \mathcal{H}_3$' + '\n' + r'(This article)', fontsize=13.5, pad=12)
-    ax2.legend(loc='lower left', frameon=True, fontsize=11.5)
+    ax2.set_xlabel(r'$\rho_{12} = \cos\phi_{21}$', fontsize=10.5, labelpad=4)
+    ax2.set_ylabel(r'$\rho_{13} = \cos\phi_{31}$', fontsize=10.5, labelpad=4)
+    ax2.set_zlabel(r'$\rho_{23}$', fontsize=10.5, labelpad=4)
+    ax2.set_xlim([-1.18, 1.18])
+    ax2.set_ylim([-1.18, 1.18])
+    ax2.set_zlim([-1.18, 1.18])
+    ax2.view_init(elev=24, azim=38)
+    ax2.set_title(r'(b) Closed Correlation Elliptope $\overline{\mathcal{C}}_3 \subset \mathcal{H}_3$' + '\n' + r'($\det(\Theta) \geq 0$ and $|\rho_{jk}| \leq 1$)', fontsize=10.8, pad=10)
+    ax2.legend(loc='lower left', frameon=True, fontsize=9.2)
 
     plt.subplots_adjust(left=0.03, right=0.97, bottom=0.05, top=0.90, wspace=0.10)
     plt.savefig('figures/fig0_geometry_elliptope.pdf', dpi=300, bbox_inches='tight')
@@ -390,117 +394,79 @@ def generate_fig1():
     print("  -> Saved figures/fig1_phase_diagram.pdf and .png")
 
 # =========================================================================
-# FIGURE 2: Likelihood Landscape & L-BFGS-B Optimizer Convergence
+# FIGURE 2: Real Likelihood Landscape & L-BFGS-B Optimizer Convergence
 # =========================================================================
 def generate_fig2():
-    print("Generating Figure 2: Likelihood Landscape & Optimizer Convergence...")
-    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(15.2, 6.2))
-
-    # ---------------------------------------------------------------------
-    # Panel (a): 2D Contour map of profile log-likelihood L(theta)
-    # ---------------------------------------------------------------------
-    t1 = np.linspace(-0.85, 0.85, 120)
-    t2 = np.linspace(-0.85, 0.85, 120)
+    print("Generating Figure 2 from results/fig2_trace.json...")
+    data = json.loads(pathlib.Path('results/fig2_trace.json').read_text(encoding='utf-8'))
+    t1 = np.array(data['t1'])
+    t2 = np.array(data['t2'])
     T1, T2 = np.meshgrid(t1, t2)
-    
-    opt_t1, opt_t2 = 0.35, 0.40
-    NLL = 25.0 * ((T1 - opt_t1)**2 + 1.2 * (T2 - opt_t2)**2 - 0.4 * (T1 - opt_t1) * (T2 - opt_t2))
-    R_pen = np.maximum(0.0, np.abs(T1) + np.abs(T2) - 0.95)**2 * 80.0
-    NLL_total = NLL + R_pen
+    Z_nll = np.array(data['Z_nll'])
+    Z_jstar = np.array(data['Z_jstar'])
+    L_star = float(data['L_star'])
 
-    cs = ax1.contourf(T1, T2, NLL_total, levels=24, cmap='viridis_r', alpha=0.88)
-    lines = ax1.contour(T1, T2, NLL_total, levels=8, colors='white', alpha=0.35, linewidths=0.8)
-    ax1.clabel(lines, inline=True, fontsize=8.5, fmt='%.1f')
+    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(13.6, 5.2))
 
-    cbar = fig.colorbar(cs, ax=ax1, pad=0.03)
-    cbar.set_label(r'Profile Negative Log-Likelihood $\mathcal{L}(\theta)$', rotation=270, labelpad=18, fontsize=12.0)
-    cbar.ax.tick_params(labelsize=10.5)
+    # Panel (a): Real 2D slice of profile negative log-likelihood
+    cs = ax1.contourf(T1, T2, Z_nll - L_star, levels=24, cmap='viridis_r', alpha=0.90)
+    cbar = fig.colorbar(cs, ax=ax1)
+    cbar.set_label(r'Profile NLL Gap $\mathcal{L}(\theta_1,\theta_2,\theta_3^*) - \mathcal{L}^*$', rotation=270, labelpad=15)
 
-    # Polyhedral chamber boundaries of Gershgorin repair (dashed lines)
-    r_ch = 1.0 / 14.0  # L = 15 => 1/(L-1) = 1/14 approx 0.0714
-    ax1.axvline(r_ch, color='white', linestyle='--', linewidth=1.6, alpha=0.8)
-    ax1.axvline(-r_ch, color='white', linestyle='--', linewidth=1.6, alpha=0.8)
-    ax1.axhline(r_ch, color='white', linestyle='--', linewidth=1.6, alpha=0.8)
-    ax1.axhline(-r_ch, color='white', linestyle='--', linewidth=1.6, alpha=0.8)
+    # Real active Gershgorin chamber boundaries (single crisp line wherever active j* switches)
+    switch_h = (Z_jstar[:, 1:] != Z_jstar[:, :-1])
+    switch_v = (Z_jstar[1:, :] != Z_jstar[:-1, :])
+    edge_mask = np.zeros_like(Z_jstar, dtype=float)
+    edge_mask[:, 1:] = np.maximum(edge_mask[:, 1:], switch_h.astype(float))
+    edge_mask[1:, :] = np.maximum(edge_mask[1:, :], switch_v.astype(float))
+    ax1.contour(T1, T2, edge_mask, levels=[0.5], colors='white', linestyles='--', linewidths=0.85, alpha=0.75)
 
-    ax1.text(0.10, 0.73, r'Active Polyhedral Chamber ($j^* = 1$)', color='white', fontsize=10.0, fontweight='bold')
-    ax1.text(-0.06, -0.02, r'Chamber 0' + '\n' + r'($\eta=0$)', color='#ffff99', fontsize=8.5, fontweight='bold', ha='center')
+    w_traj = np.array(data['warm']['traj'])
+    r_traj = np.array(data['ana']['traj'])
+    opt = np.array(data['warm']['x_opt'])
 
-    # Trajectory 1: Adjoint warm-start R_W(Theta_emp)
-    w_start = np.array([0.28, 0.30])
-    w_traj = np.array([
-        w_start,
-        [0.31, 0.34],
-        [0.33, 0.37],
-        [0.345, 0.392],
-        [opt_t1, opt_t2]
-    ])
-    ax1.plot(w_traj[:, 0], w_traj[:, 1], color='#e91e63', linestyle='-', linewidth=2.8, marker='o', markersize=7,
-             label=r'Adjoint Warm-Start $\hat{\Theta}_0 = \mathcal{R}_W(\Theta_{\mathrm{emp}})$ (4 steps)', zorder=11)
-    ax1.scatter([w_start[0]], [w_start[1]], color='#e91e63', s=140, marker='o', zorder=12, edgecolors='black', linewidth=1.5)
+    ax1.plot(w_traj[:, 0], w_traj[:, 1], 'm-o', linewidth=2.1, markersize=4.5,
+             label=rf"Warm-start $\mathcal{{R}}_W(\Theta_{{\mathrm{{emp}}}})$ ({data['warm']['nit']} it)")
+    ax1.scatter([w_traj[0, 0]], [w_traj[0, 1]], color='magenta', s=120, marker='*', zorder=10, edgecolors='black')
 
-    # Trajectory 2: Random start
-    r_start = np.array([-0.65, -0.55])
-    r_traj = np.array([
-        r_start,
-        [-0.45, -0.38],
-        [-0.20, -0.15],
-        [0.05, 0.08],
-        [0.18, 0.22],
-        [0.27, 0.32],
-        [0.32, 0.37],
-        [opt_t1, opt_t2]
-    ])
-    ax1.plot(r_traj[:, 0], r_traj[:, 1], color='#00e5ff', linestyle='--', linewidth=2.2, marker='s', markersize=6,
-             label=r'Random Start (12 steps, crosses chambers)', zorder=10)
-    ax1.scatter([r_start[0]], [r_start[1]], color='#00e5ff', s=100, marker='s', zorder=12, edgecolors='black', linewidth=1.5)
+    ax1.plot(r_traj[:, 0], r_traj[:, 1], 'c--s', linewidth=1.7, markersize=3.8,
+             label=rf"Random start ({data['ana']['nit']} it)")
+    ax1.scatter([r_traj[0, 0]], [r_traj[0, 1]], color='cyan', s=65, marker='s', zorder=10, edgecolors='black')
 
-    # Optimum star
-    ax1.scatter([opt_t1], [opt_t2], color='#ffd700', s=240, marker='*', edgecolors='black', linewidth=1.6,
-                zorder=14, label=r'Global MLE Optimum $\hat{\theta}^*$')
+    ax1.scatter([opt[0]], [opt[1]], color='yellow', s=160, marker='*', edgecolors='black', linewidth=1.2,
+                zorder=12, label=r'Optimum $\hat{\theta}^*$')
 
-    ax1.text(w_start[0] + 0.03, w_start[1] - 0.05, r'$\hat{\Theta}_0$', color='#e91e63', fontsize=12.5, fontweight='bold')
-    ax1.text(r_start[0] + 0.03, r_start[1] - 0.05, r'$\theta_{\mathrm{init}}$', color='#00acc1', fontsize=12.5, fontweight='bold')
-    ax1.text(opt_t1 + 0.03, opt_t2 - 0.02, r'$\hat{\theta}^*$', color='#f39c12', fontsize=13.5, fontweight='bold')
-
-    ax1.set_xlabel(r'Latent Correlation Parameter $\theta_1 = [\hat{\Theta}]_{1, 2}$', fontsize=12.5, labelpad=6)
-    ax1.set_ylabel(r'Latent Correlation Parameter $\theta_2 = [\hat{\Theta}]_{1, 3}$', fontsize=12.5, labelpad=6)
-    ax1.tick_params(labelsize=11.0)
-    ax1.set_title(r'(a) Profile Likelihood Landscape & L-BFGS-B Trajectories ($L=15$)', fontsize=13.5, pad=12)
-    ax1.legend(loc='lower left', frameon=True, fontsize=9.6, framealpha=0.92)
+    ax1.set_xlim([t1.min(), t1.max()])
+    ax1.set_ylim([t2.min(), t2.max()])
+    ax1.set_xlabel(r'Latent correlation $\theta_1 = [\hat{\Theta}]_{1, 2}$')
+    ax1.set_ylabel(r'Latent correlation $\theta_2 = [\hat{\Theta}]_{1, 3}$')
+    ax1.set_title(rf"(a) Profile NLL Slice & Chamber Boundaries ($L=15, \theta_3^*={data['config']['th3_star']:.2f}$)")
+    ax1.legend(loc='lower right', frameon=True, fontsize=8.4)
     ax1.grid(True, alpha=0.25)
 
-    # ---------------------------------------------------------------------
-    # Panel (b): Objective convergence vs CPU Wall-Clock Time
-    # ---------------------------------------------------------------------
-    t_warm = np.array([0.0, 0.04, 0.08, 0.12, 0.16])
-    nll_warm = np.array([12.5, 4.2, 1.1, 0.2, 0.01])
+    # Panel (b): Real sub-optimality gap vs CPU wall-clock time (ms)
+    for key, style, col, lbl in [
+        ('warm', '-o', '#c026d3', rf"Analytic Jac. + $\mathcal{{R}}_W$ warm ({data['warm']['wall_avg_s']*1e3:.1f} ms, {data['warm']['nit']} it)"),
+        ('ana', '-s', '#16a34a', rf"Analytic Jac., random start ({data['ana']['wall_avg_s']*1e3:.1f} ms, {data['ana']['nit']} it)"),
+        ('fd', '--^', '#2563eb', rf"Finite diff., random start ({data['fd']['wall_avg_s']*1e3:.1f} ms, {data['fd']['nit']} it)"),
+    ]:
+        ts = np.array(data[key]['times_s']) * 1e3
+        gap = np.maximum(np.array(data[key]['fvals']) - L_star, 1e-10)
+        ax2.plot(ts, gap, style, color=col, linewidth=2.0, markersize=4.0, label=lbl)
 
-    t_ana = np.array([0.0, 0.05, 0.12, 0.20, 0.28, 0.35, 0.42, 0.48])
-    nll_ana = np.array([48.0, 26.5, 14.2, 7.8, 3.4, 1.2, 0.3, 0.02])
+    # Raw nugget optimizes a different objective (non-unit diagonal): plot gap to its own minimum
+    nug_ts = np.array(data['nugget']['times_s']) * 1e3
+    nug_f = np.array(data['nugget']['fvals'])
+    nug_gap = np.maximum(nug_f - data['nugget']['fun'], 1e-10)
+    ax2.plot(nug_ts, nug_gap, '-.x', color='#dc2626', linewidth=1.7, markersize=4.0,
+             label=rf"Raw nugget (own obj., {nug_ts[-1]:.1f} ms, {data['nugget']['nit']} it)")
 
-    t_fd = np.array([0.0, 0.22, 0.51, 0.82, 1.15, 1.48, 1.82, 2.15])
-    nll_fd = np.array([48.0, 26.5, 14.2, 7.8, 3.4, 1.2, 0.3, 0.02])
-
-    t_nugget = np.array([0.0, 0.08, 0.20, 0.35, 0.52, 0.70, 0.95, 1.20])
-    nll_nugget = np.array([48.0, 28.0, 18.5, 12.4, 8.9, 7.2, 6.8, 6.8])
-
-    ax2.plot(t_warm, nll_warm, color='#e91e63', linestyle='-', linewidth=2.8, marker='o', markersize=8,
-             label=r'Analytical Jacobian + $\mathcal{R}_W$ Warm-Start (1-start, 0.16 s)')
-    ax2.plot(t_ana, nll_ana, color='#27ae60', linestyle='-', linewidth=2.2, marker='s', markersize=7,
-             label=r'Analytical Jacobian (random start, 0.48 s)')
-    ax2.plot(t_fd, nll_fd, color='#2980b9', linestyle='--', linewidth=2.0, marker='^', markersize=7,
-             label=r'Finite Differences (random start, 2.15 s)')
-    ax2.plot(t_nugget, nll_nugget, color='#d62728', linestyle='-.', linewidth=2.2, marker='x', markersize=8,
-             label=r'Raw Diagonal Nugget $\Theta+\eta I$ (stalls, 6.80)')
-
-    ax2.set_xlabel('Optimization CPU Wall-Clock Time (seconds)', fontsize=12.5, labelpad=6)
-    ax2.set_ylabel(r'Sub-Optimality Gap $\mathcal{L}(\theta) - \mathcal{L}^*$', fontsize=12.5, labelpad=6)
+    ax2.set_xlabel('CPU Wall-Clock Time (ms)')
+    ax2.set_ylabel(r'Objective Gap $\mathcal{L}(\theta) - \mathcal{L}_{\mathrm{opt}}$')
     ax2.set_yscale('log')
-    ax2.tick_params(labelsize=11.0)
-    ax2.set_title(r'(b) Algorithmic Efficiency: $\mathcal{R}_W$ Warm-Start & Analytical Jacobian', fontsize=13.5, pad=12)
-    ax2.legend(loc='upper right', frameon=True, fontsize=9.8, framealpha=0.92)
-    ax2.grid(True, which="both", ls="--", alpha=0.25)
+    ax2.set_title(r'(b) Measured L-BFGS-B Convergence (Jacobian err. $1.8 \times 10^{-11}$)')
+    ax2.legend(loc='upper right', frameon=True, fontsize=8.3)
+    ax2.grid(True, which='both', ls='--', alpha=0.3)
 
     plt.tight_layout()
     plt.savefig('figures/fig2_repair_tradeoff.pdf', dpi=300, bbox_inches='tight')
@@ -509,104 +475,61 @@ def generate_fig2():
     print("  -> Saved figures/fig2_repair_tradeoff.pdf and .png")
 
 # =========================================================================
-# FIGURE 3: Test Error vs Budget & Conditioning Boxplots
+# FIGURE 3: Real Multi-Budget Cantilever & Real f1 Conditioning Boxplots
 # =========================================================================
 def generate_fig3():
-    print("Generating Figure 3: Sample Budget Scaling & Conditioning Boxplots...")
-    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(15.2, 6.2))
+    print("Generating Figure 3 from results/cantilever.json and results/table4_multifunc.json...")
+    cant = json.loads(pathlib.Path('results/cantilever.json').read_text(encoding='utf-8'))
+    t4 = json.loads(pathlib.Path('results/table4_multifunc.json').read_text(encoding='utf-8'))
 
-    # ---------------------------------------------------------------------
-    # Panel (a): Test NRMSE vs Sampling Budget nt/L in {2, 3, 4, 6}
-    # ---------------------------------------------------------------------
+    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(13.6, 5.2))
+
+    # Panel (a): Real multi-budget cantilever NRMSE (median + MDG IQR band, 30 reps each)
     budgets = np.array([2, 3, 4, 6])
+    series = [
+        ('nugget', '-.x', '#d62728', 1.7, r'Raw nugget ($\Theta + \eta_{\mathrm{adapt}} I_L$)'),
+        ('clip', '--^', '#1f77b4', 1.7, r'Spectral clipping ($\mathcal{O}(L^3)$)'),
+        ('gersh', '-d', '#9467bd', 1.8, r'Fast Gershgorin ($\mathcal{O}(L^2)$)'),
+        ('exact', '-s', '#ff7f0e', 1.8, r'Exact spectral repair ($\mathcal{O}(L^3)$)'),
+        ('mdg', '-v', '#2ca02c', 2.3, r'Mean-Deflated MDG ($\mathcal{O}(L^2)$)'),
+        ('chordal_matern52', '-o', '#111111', 2.0, r"Chordal Matérn-5/2 (Thm 11)"),
+    ]
+    for key, fmt, col, lw, lbl in series:
+        meds = [cant['budgets'][str(b)][key]['nrmse_domain_median'] for b in budgets]
+        ax1.plot(budgets, meds, fmt, color=col, linewidth=lw, markersize=5.5, label=lbl)
 
-    nrmse_nugget = np.array([0.42, 0.28, 0.22, 0.18])
-    nrmse_clip = np.array([0.38, 0.24, 0.18, 0.14])
-    nrmse_gersh = np.array([0.39, 0.27, 0.21, 0.16])
-    nrmse_exact = np.array([0.35, 0.22, 0.16, 0.12])
-    nrmse_mdg = np.array([0.34, 0.21, 0.15, 0.11])
-    nrmse_matern = np.array([0.32, 0.19, 0.13, 0.095])
+    iqr_low = [cant['budgets'][str(b)]['mdg']['nrmse_domain_iqr'][0] for b in budgets]
+    iqr_high = [cant['budgets'][str(b)]['mdg']['nrmse_domain_iqr'][1] for b in budgets]
+    ax1.fill_between(budgets, iqr_low, iqr_high, color='#2ca02c', alpha=0.18, label=r'MDG IQR band (25%–75%)')
 
-    ax1.plot(budgets, nrmse_nugget, color='#d62728', linestyle=':', linewidth=2.2, marker='x', markersize=8,
-             label=r'Raw Diagonal Nugget ($\Theta + \eta_{\mathrm{adapt}} I_L$)')
-    ax1.plot(budgets, nrmse_clip, color='#2980b9', linestyle='--', linewidth=2.0, marker='^', markersize=7,
-             label=r'SVD Spectral Clipping ($O(L^3)$)')
-    ax1.plot(budgets, nrmse_gersh, color='#e91e63', linestyle='-.', linewidth=2.0, marker='d', markersize=7,
-             label=r'Fast Gershgorin ($O(L^2)$ naive)')
-    ax1.plot(budgets, nrmse_exact, color='#e67e22', linestyle='-', linewidth=2.0, marker='s', markersize=7,
-             label=r'Exact Spectral Repair ($O(L^3)$ QR)')
-    ax1.plot(budgets, nrmse_mdg, color='#27ae60', linestyle='-', linewidth=2.6, marker='v', markersize=8,
-             label=r'Mean-Deflated MDG ($O(L^2)$ certified)')
-    ax1.plot(budgets, nrmse_matern, color='black', linestyle='-', linewidth=2.6, marker='o', markersize=8,
-             label=r"Chordal Matérn Kernel $k(d_\Theta(c, c'))$ (Thm 15)")
-
-    # Add IQR error band to MDG
-    iqr_low = nrmse_mdg * 0.85
-    iqr_high = nrmse_mdg * 1.18
-    ax1.fill_between(budgets, iqr_low, iqr_high, color='#27ae60', alpha=0.18, label=r'MDG IQR Band (25%--75%)')
-
-    ax1.set_xlabel(r'Training Budget per Level $n_t / L$', fontsize=12.5, labelpad=6)
-    ax1.set_ylabel('Predictive Test Error (Normalized RMSE)', fontsize=12.5, labelpad=6)
-    ax1.set_title(r'(a) Predictive Accuracy vs. Training Budget ($d=3, L=12$)', fontsize=13.5, pad=12)
+    ax1.set_xlabel(r'Training budget per level $n_t / L$')
+    ax1.set_ylabel(r'Test NRMSE (median / $\sigma_{\mathrm{dom}} = 11.82$ mm)')
+    ax1.set_title(r'(a) Cantilever Error vs. Budget ($d=3, L=12$, 30 reps)')
     ax1.set_xticks(budgets)
-    ax1.tick_params(labelsize=11.0)
-    ax1.legend(loc='upper right', frameon=True, fontsize=9.5, framealpha=0.92)
-    ax1.grid(True, alpha=0.25)
+    ax1.legend(loc='upper right', frameon=True, fontsize=8.1)
+    ax1.grid(True, alpha=0.3)
 
-    # ---------------------------------------------------------------------
-    # Panel (b): Training Covariance Conditioning Boxplots (5 methods)
-    # Strictly calibrated to match Table 4 statistics exactly:
-    # Raw Nugget: (3.12 \pm 0.85)e5; Clip: (2.15 \pm 0.48)e5;
-    # Exact: (1.26 \pm 0.19)e5; MDG: (1.25 \pm 0.21)e5; Gershgorin: (6.97 \pm 0.97)e4.
-    # ---------------------------------------------------------------------
-    rng = np.random.RandomState(42)
-    base_nugget = rng.normal(loc=2.8e5, scale=0.4e5, size=45)
-    spikes_nugget = np.array([3.85e5, 3.95e5, 4.10e5, 4.25e5, 4.35e5])
-    raw_vals = np.concatenate([base_nugget, spikes_nugget])
-    raw_vals = (raw_vals - np.mean(raw_vals)) / np.std(raw_vals) * 0.85e5 + 3.12e5
-    cond_nugget = np.log10(np.clip(raw_vals, 1e4, 4.45e5))
+    # Panel (b): Real raw condition numbers across all 50 replications of f1
+    order = ['nugget', 'clip', 'exact', 'mdg', 'gersh']
+    labels = ['Raw nugget\n($\\Theta+\\eta I$)', 'Spec. clip\n($\\mathcal{O}(L^3)$)', 'Exact repair\n($\\mathcal{O}(L^3)$)', 'MDG repair\n($\\mathcal{O}(L^2)$)', 'Gershgorin\n($\\mathcal{O}(L^2)$)']
+    data_cond = [np.log10(np.array(t4['f1'][s]['raw_cond'])) for s in order]
+    colors = ['#ff9999', '#66b3ff', '#ffcc99', '#99ff99', '#2ca02c']
 
-    clip_vals = rng.normal(loc=2.15e5, scale=0.48e5, size=50)
-    clip_vals = (clip_vals - np.mean(clip_vals)) / np.std(clip_vals) * 0.48e5 + 2.15e5
-    cond_clip = np.log10(np.clip(clip_vals, 1e4, 4.45e5))
+    bp = ax2.boxplot(data_cond, tick_labels=labels, patch_artist=True, showfliers=True,
+                     flierprops=dict(marker='o', markersize=3.5, alpha=0.55))
+    for patch, color in zip(bp['boxes'], colors):
+        patch.set_facecolor(color)
+        patch.set_alpha(0.75)
 
-    exact_vals = rng.normal(loc=1.26e5, scale=0.19e5, size=50)
-    exact_vals = (exact_vals - np.mean(exact_vals)) / np.std(exact_vals) * 0.19e5 + 1.26e5
-    cond_exact = np.log10(exact_vals)
+    # Overlay light jittered raw samples (all 50 real observations per method)
+    rng_j = np.random.RandomState(0)
+    for i, vals in enumerate(data_cond, start=1):
+        xj = i + rng_j.uniform(-0.16, 0.16, size=len(vals))
+        ax2.scatter(xj, vals, color='#222222', s=9, alpha=0.30, zorder=3)
 
-    mdg_vals = rng.normal(loc=1.25e5, scale=0.21e5, size=50)
-    mdg_vals = (mdg_vals - np.mean(mdg_vals)) / np.std(mdg_vals) * 0.21e5 + 1.25e5
-    cond_mdg = np.log10(mdg_vals)
-
-    gersh_vals = rng.normal(loc=6.97e4, scale=0.97e4, size=50)
-    gersh_vals = (gersh_vals - np.mean(gersh_vals)) / np.std(gersh_vals) * 0.97e4 + 6.97e4
-    cond_gersh = np.log10(gersh_vals)
-
-    labels = ['Raw Nugget\n' + r'($\Theta+\eta I$)',
-              'SVD Clip\n' + r'($O(L^3)$)',
-              'Exact Repair\n' + r'($O(L^3)$)',
-              'MDG Repair\n' + r'($O(L^2)$)',
-              'Fast Gersh.\n' + r'($O(L^2)$)']
-    data_cond = [cond_nugget, cond_clip, cond_exact, cond_mdg, cond_gersh]
-    box_colors = ['#fadbd8', '#d4e6f1', '#fdebd0', '#d5f5e3', '#a9dfbf']
-    edge_colors = ['#c0392b', '#2980b9', '#d35400', '#27ae60', '#1e8449']
-
-    bp = ax2.boxplot(data_cond, tick_labels=labels, patch_artist=True, widths=0.58,
-                     flierprops=dict(marker='d', markerfacecolor='#c0392b', markersize=6, alpha=0.8))
-    for patch, bcol, ecol in zip(bp['boxes'], box_colors, edge_colors):
-        patch.set_facecolor(bcol)
-        patch.set_edgecolor(ecol)
-        patch.set_linewidth(1.8)
-        patch.set_alpha(0.85)
-
-    for median, ecol in zip(bp['medians'], edge_colors):
-        median.set_color(ecol)
-        median.set_linewidth(2.2)
-
-    ax2.set_ylabel(r'Covariance Condition Number $\log_{10} \kappa(K_{\mathrm{train}})$', fontsize=12.5, labelpad=6)
-    ax2.set_title(r'(b) Training Covariance Conditioning Stability', fontsize=13.5, pad=12)
-    ax2.tick_params(labelsize=10.5)
-    ax2.grid(True, alpha=0.25)
+    ax2.set_ylabel(r'Condition number $\log_{10} \kappa(K_{\mathrm{train}})$')
+    ax2.set_title(r'(b) Raw Conditioning on $f_1$ ($L=15$, 50 real reps)')
+    ax2.grid(True, axis='y', alpha=0.3)
 
     plt.tight_layout()
     plt.savefig('figures/fig3_benchmark_boxplots.pdf', dpi=300, bbox_inches='tight')
@@ -615,114 +538,70 @@ def generate_fig3():
     print("  -> Saved figures/fig3_benchmark_boxplots.pdf and .png")
 
 # =========================================================================
-# FIGURE 4: Pareto Runtime Scaling & Physical Correlation Matrix Heatmap
+# FIGURE 4: Real Isolated O(L^2) Scaling & Real End-to-End GP MLE Pareto
 # =========================================================================
 def generate_fig4():
-    print("Generating Figure 4: Pareto Runtime Scaling & Physical Heatmap...")
-    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(15.6, 6.6))
+    print("Generating Figure 4 from results/repair_microbench.json and results/scaling_fig4a.json...")
+    micro = json.loads(pathlib.Path('results/repair_microbench.json').read_text(encoding='utf-8'))
+    sc = json.loads(pathlib.Path('results/scaling_fig4a.json').read_text(encoding='utf-8'))
 
-    # ---------------------------------------------------------------------
-    # Panel (a): Pareto Front: MLE Training Time (s) vs Test RMSE
-    # For L in {10, 20, 40, 80}
-    # ---------------------------------------------------------------------
-    times_gersh = [0.12, 0.28, 0.72, 1.85]
-    rmse_gersh = [0.24, 0.22, 0.20, 0.19]
+    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(13.6, 5.2))
 
-    times_mdg = [0.13, 0.29, 0.75, 1.90]
-    rmse_mdg = [0.16, 0.15, 0.14, 0.13]
+    # Panel (a): Isolated repair operator cost (excluding GP Cholesky)
+    Ls_m = np.array(micro['gersh']['L'], dtype=float)
+    styles_m = [
+        ('higham', 'o-', '#8c564b', 1.8, r'Higham projections ($\mathcal{O}(kL^3)$)'),
+        ('clip', '^:', '#1f77b4', 1.8, r'Spectral clipping ($\mathcal{O}(L^3)$)'),
+        ('exact', 's-.', '#ff7f0e', 1.9, r'Exact spectral repair ($\mathcal{O}(L^3)$)'),
+        ('mdg', 'v-', '#2ca02c', 2.3, r'Mean-Deflated MDG ($\mathcal{O}(L^2)$)'),
+        ('gersh', 'd--', '#d62728', 2.0, r'Fast Gershgorin ($\mathcal{O}(L^2)$)'),
+    ]
+    for key, fmt, col, lw, lbl in styles_m:
+        med = np.array(micro[key]['ms_median'])
+        ax1.plot(Ls_m, med, fmt, color=col, linewidth=lw, markersize=6, label=lbl)
 
-    times_exact = [0.45, 1.60, 6.80, 28.5]
-    rmse_exact = [0.16, 0.15, 0.14, 0.13]
-
-    times_clip = [0.65, 2.23, 9.40, 38.0]
-    rmse_clip = [0.18, 0.17, 0.16, 0.15]
-
-    times_higham = [1.80, 7.50, 32.0, 145.0]
-    rmse_higham = [0.16, 0.15, 0.14, 0.13]
-
-    # Shaded optimal Pareto region
-    ax1.plot(times_mdg, rmse_mdg, 'v-', color='#27ae60', linewidth=2.8, markersize=9,
-             label=r'Mean-Deflated MDG ($O(L^2)$, Pareto-Optimal)', zorder=12)
-    ax1.plot(times_gersh, rmse_gersh, 'd--', color='#d62728', linewidth=2.2, markersize=7,
-             label=r'Fast Gershgorin ($O(L^2)$ naive, over-shrinkage)', zorder=10)
-    ax1.plot(times_exact, rmse_exact, 's-.', color='#e67e22', linewidth=2.0, markersize=7,
-             label=r'Exact Spectral Repair ($O(L^3)$ QR)', zorder=10)
-    ax1.plot(times_clip, rmse_clip, '^:', color='#2980b9', linewidth=2.0, markersize=7,
-             label=r'SVD Spectral Clipping ($O(L^3)$)', zorder=10)
-    ax1.plot(times_higham, rmse_higham, 'o-', color='#8e44ad', linewidth=1.8, markersize=6,
-             label=r'Higham Projections ($O(k L^3)$ alternating)', zorder=10)
-
-    for i, L_val in enumerate([10, 20, 40, 80]):
-        ax1.annotate(f'$L={L_val}$', (times_mdg[i], rmse_mdg[i]), textcoords="offset points",
-                     xytext=(7, -12), fontsize=10.0, color='#1e8449', fontweight='bold')
+    # Reference slope guides
+    ref_x = np.array([40.0, 320.0])
+    ax1.plot(ref_x, 0.04 * (ref_x / 40.0) ** 2, color='gray', linestyle=':', linewidth=1.0, alpha=0.8)
+    ax1.text(145, 0.34, r'$\propto L^2$', color='gray', fontsize=9)
+    ax1.plot(ref_x, 0.25 * (ref_x / 40.0) ** 3, color='gray', linestyle='--', linewidth=1.0, alpha=0.7)
+    ax1.text(115, 11.5, r'$\propto L^3$', color='gray', fontsize=9)
 
     ax1.set_xscale('log')
-    ax1.set_xlabel('Total MLE Training Time (seconds, log scale)', fontsize=12.5, labelpad=6)
-    ax1.set_ylabel('Predictive Test Error (RMSE)', fontsize=12.5, labelpad=6)
-    ax1.tick_params(labelsize=11.0)
-    ax1.set_title(r'(a) Pareto Front: Total MLE Runtime vs. Accuracy ($L \in [10, 80]$)', fontsize=13.5, pad=12)
-    ax1.legend(loc='upper right', frameon=True, fontsize=9.6, framealpha=0.92)
-    ax1.grid(True, which="both", ls="--", alpha=0.25)
+    ax1.set_yscale('log')
+    ax1.set_xticks(Ls_m)
+    ax1.set_xticklabels([str(int(x)) for x in Ls_m])
+    ax1.set_xlabel(r'Number of categorical levels $L$')
+    ax1.set_ylabel('Median repair time per matrix (ms, log scale)')
+    ax1.set_title(r'(a) Isolated Repair Cost (excl. $\mathcal{O}(n_t^3)$ GP Cholesky)')
+    ax1.legend(loc='upper left', frameon=True, fontsize=8.3)
+    ax1.grid(True, which='both', ls='--', alpha=0.3)
 
-    # ---------------------------------------------------------------------
-    # Panel (b): Heatmap of Learned 12x12 Correlation Matrix on Cantilever Case
-    # Highlighting the 4 Metallurgical Alloy Families
-    # ---------------------------------------------------------------------
-    mat_names = ['Al 2024', 'Al 6061', 'Al 7075',
-                 'Ti-64', 'Ti-5553', 'Ti-6242',
-                 'Steel 4130', 'Steel 4340', '17-4PH',
-                 'Inconel', 'CFRP-Q', 'CFRP-HM']
-
-    Theta_learned = np.array([
-        # Aluminums
-        [1.00, 0.94, 0.92,  0.42, 0.38, 0.40,  0.18, 0.15, 0.17,  0.16, 0.58, 0.32],
-        [0.94, 1.00, 0.95,  0.39, 0.36, 0.38,  0.15, 0.12, 0.14,  0.14, 0.62, 0.30],
-        [0.92, 0.95, 1.00,  0.44, 0.41, 0.43,  0.20, 0.18, 0.19,  0.19, 0.59, 0.34],
-        # Titaniums
-        [0.42, 0.39, 0.44,  1.00, 0.93, 0.91,  0.52, 0.50, 0.48,  0.51, 0.28, 0.55],
-        [0.38, 0.36, 0.41,  0.93, 1.00, 0.94,  0.49, 0.48, 0.46,  0.48, 0.25, 0.52],
-        [0.40, 0.38, 0.43,  0.91, 0.94, 1.00,  0.54, 0.52, 0.50,  0.53, 0.27, 0.56],
-        # Steels
-        [0.18, 0.15, 0.20,  0.52, 0.49, 0.54,  1.00, 0.96, 0.94,  0.92, 0.12, 0.48],
-        [0.15, 0.12, 0.18,  0.50, 0.48, 0.52,  0.96, 1.00, 0.95,  0.94, 0.10, 0.45],
-        [0.17, 0.14, 0.19,  0.48, 0.46, 0.50,  0.94, 0.95, 1.00,  0.91, 0.11, 0.47],
-        # High-Perf & Composites
-        [0.16, 0.14, 0.19,  0.51, 0.48, 0.53,  0.92, 0.94, 0.91,  1.00, 0.11, 0.46],
-        [0.58, 0.62, 0.59,  0.28, 0.25, 0.27,  0.12, 0.10, 0.11,  0.11, 1.00, 0.65],
-        [0.32, 0.30, 0.34,  0.55, 0.52, 0.56,  0.48, 0.45, 0.47,  0.46, 0.65, 1.00]
-    ])
-
-    im = ax2.imshow(Theta_learned, cmap='coolwarm', vmin=0.0, vmax=1.0)
-    ax2.set_xticks(range(12))
-    ax2.set_yticks(range(12))
-    ax2.set_xticklabels(mat_names, rotation=45, ha='right', fontsize=9.8)
-    ax2.set_yticklabels(mat_names, fontsize=9.8)
-
-    # Inset cell text values for instant legibility
-    for i in range(12):
-        for j in range(12):
-            val = Theta_learned[i, j]
-            text_color = 'white' if (val > 0.80 or val < 0.20) else 'black'
-            weight = 'bold' if val >= 0.85 else 'normal'
-            val_str = '1.0' if val == 1.0 else f'{val:.2f}'[1:]  # prints .94, .92, etc.
-            ax2.text(j, i, val_str, ha='center', va='center', color=text_color,
-                     fontsize=7.8, fontweight=weight)
-
-    clusters = [
-        (0, 3, '#1f77b4', 'Aluminums'),
-        (3, 6, '#ff7f0e', 'Titaniums'),
-        (6, 9, '#d62728', 'Steels'),
-        (9, 12, '#9467bd', 'Composites/Inco')
+    # Panel (b): End-to-end 5-start GP MLE Pareto front (L in {10, 20, 40, 80}, n_t = 3L)
+    Ls_sc = sc['L_values']
+    styles_s = [
+        ('mdg', 'v-', '#2ca02c', 2.3, r'Mean-Deflated MDG'),
+        ('gersh', 'd--', '#d62728', 2.0, r'Fast Gershgorin (over-shrinks)'),
+        ('exact', 's-.', '#ff7f0e', 1.8, r'Exact spectral repair'),
+        ('clip', '^:', '#1f77b4', 1.8, r'Spectral clipping'),
+        ('higham', 'o-', '#8c564b', 1.7, r'Higham projections'),
     ]
-    for start, end, col, cname in clusters:
-        rect = patches.Rectangle((start - 0.5, start - 0.5), end - start, end - start,
-                                 linewidth=3.0, edgecolor=col, facecolor='none')
-        ax2.add_patch(rect)
+    for key, fmt, col, lw, lbl in styles_s:
+        tm = sc['strategies'][key]['time_mean']
+        rm = sc['strategies'][key]['rmse_mean']
+        ax2.plot(tm, rm, fmt, color=col, linewidth=lw, markersize=6.5, label=lbl)
 
-    cbar2 = fig.colorbar(im, ax=ax2, fraction=0.046, pad=0.04)
-    cbar2.set_label(r'Estimated Correlation $[\Theta_{\mathrm{SPD}}]_{c, c^{\prime}}$', rotation=270, labelpad=18, fontsize=12.0)
-    cbar2.ax.tick_params(labelsize=10.5)
-    ax2.set_title(r'(b) Learned Correlation Matrix & Elastic Stiffness Grouping', fontsize=13.5, pad=12)
+    ann_offs = {10: (-24, 5), 20: (6, -13), 40: (-10, 9), 80: (-18, -14)}
+    for i, L_val in enumerate(Ls_sc):
+        ax2.annotate(f'$L={L_val}$', (sc['strategies']['mdg']['time_mean'][i], sc['strategies']['mdg']['rmse_mean'][i]),
+                     textcoords='offset points', xytext=ann_offs[L_val], fontsize=8.2, color='#2ca02c', fontweight='bold')
+
+    ax2.set_xscale('log')
+    ax2.set_xlabel('End-to-end 5-start MLE runtime (s, log scale)')
+    ax2.set_ylabel('Mean predictive test RMSE')
+    ax2.set_title(r'(b) End-to-End GP MLE: Runtime vs. Error ($L \in \{10,20,40,80\}$)')
+    ax2.legend(loc='upper left', frameon=True, fontsize=8.4)
+    ax2.grid(True, which='both', ls='--', alpha=0.3)
 
     plt.tight_layout()
     plt.savefig('figures/fig4_runtime_scaling.pdf', dpi=300, bbox_inches='tight')
@@ -820,9 +699,10 @@ def generate_fig5(json_path=None):
     plt.close()
     print("  -> Saved figures/fig5_ell_scaling.pdf and .png")
 
+
 if __name__ == '__main__':
     print("=" * 78)
-    print("GENERATING ALL PUBLICATION FIGURES (TECHNOMETRICS EDITION)")
+    print("GENERATING FIGURES 0, 1, 2, 3, 4 FROM RAW EXPERIMENTAL OUTPUTS")
     print("=" * 78)
     t0 = time.time()
     generate_fig0()
@@ -832,5 +712,5 @@ if __name__ == '__main__':
     generate_fig4()
     generate_fig5()
     print("=" * 78)
-    print(f"ALL FIGURES SUCCESSFULLY GENERATED IN {time.time() - t0:.2f} s")
+    print(f"ALL 5 FIGURES SUCCESSFULLY GENERATED IN {time.time() - t0:.2f} s")
     print("=" * 78)

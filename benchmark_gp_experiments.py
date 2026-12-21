@@ -36,7 +36,7 @@ def build_incidence_E(L, D_in):
             m += 1
     return E
 
-def compute_pls_rotation(X_cat, y, D_out, x_cont=None):
+def compute_pls_rotation(X_cat, y, D_out, x_cont=None, rng=None):
     """Compute NIPALS PLS rotation matrix and row normalize.
     
     If x_cont is provided, PLS is fitted on the joint design matrix
@@ -44,6 +44,8 @@ def compute_pls_rotation(X_cat, y, D_out, x_cont=None):
     degeneracy established in Proposition 2, after which the categorical
     rotation block G_cat is extracted and row-normalized.
     """
+    if rng is None:
+        rng = np.random.RandomState(0)
     nt, D_in = X_cat.shape
     if x_cont is not None:
         X_cont_mat = np.atleast_2d(x_cont).T if np.ndim(x_cont) == 1 else np.asarray(x_cont)
@@ -66,7 +68,7 @@ def compute_pls_rotation(X_cat, y, D_out, x_cont=None):
         w_k = E_k.T @ f_k
         norm_w = np.linalg.norm(w_k)
         if norm_w < 1e-12:
-            w_k = np.random.randn(p_tot)
+            w_k = rng.randn(p_tot)
             w_k /= np.linalg.norm(w_k)
         else:
             w_k /= norm_w
@@ -116,11 +118,13 @@ def reconstruct_and_repair(th_vec, G_star, L, strategy, eps=1e-4):
         eta = max(0.0, -lam_min + eps)
         return Theta + eta * np.eye(L)
     elif strategy == 'clip':
-        V, S, Vt = np.linalg.svd(Theta)
-        S_clip = np.maximum(S, eps)
-        Th_c = V @ np.diag(S_clip) @ Vt
+        vals, vecs = np.linalg.eigh(Theta)
+        vals_clip = np.maximum(vals, eps)
+        Th_c = (vecs * vals_clip) @ vecs.T
         d = np.sqrt(np.maximum(1e-12, np.diag(Th_c)))
-        return Th_c / np.outer(d, d)
+        Th_c = Th_c / np.outer(d, d)
+        np.fill_diagonal(Th_c, 1.0)
+        return Th_c
     elif strategy == 'exact':
         e = np.linalg.eigvalsh(Theta)
         lam_min = np.min(e)
@@ -174,7 +178,7 @@ def run_single_replication(fn, L=15, ell=3, nt=45, n_test=30, noise_std=0.01, se
         M_test[i, c] = 1.0
 
     # PLS rotation on joint continuous-categorical design matrix
-    G_star = compute_pls_rotation(X_cat_train, y_train, D_out, x_cont=x_train)
+    G_star = compute_pls_rotation(X_cat_train, y_train, D_out, x_cont=x_train, rng=rng)
 
     results = {}
     strategies = ['nugget', 'clip', 'exact', 'gersh', 'mdg']
@@ -203,6 +207,9 @@ def run_single_replication(fn, L=15, ell=3, nt=45, n_test=30, noise_std=0.01, se
         # 5 multi-starts
         best_nll = 1e10
         best_params = None
+        best_ok = False
+        total_nit = 0
+        total_nfev = 0
         starts = [
             [5.0, 0.2, 0.2, 0.2],
             [1.0, -0.3, 0.1, 0.4],
@@ -212,11 +219,16 @@ def run_single_replication(fn, L=15, ell=3, nt=45, n_test=30, noise_std=0.01, se
         ]
         bounds = [(0.05, 50.0), (-0.95, 0.95), (-0.95, 0.95), (-0.95, 0.95)]
 
+        t_s = time.perf_counter()
         for x0 in starts:
             res = minimize(neg_log_lik, x0, bounds=bounds, method='L-BFGS-B', options={'maxiter': 50})
+            total_nit += int(res.nit)
+            total_nfev += int(res.nfev)
             if res.fun < best_nll:
-                best_nll = res.fun
+                best_nll = float(res.fun)
                 best_params = res.x
+                best_ok = bool(res.success)
+        runtime_s = float(time.perf_counter() - t_s)
 
         if best_params is None:
             best_params = starts[0]
@@ -228,7 +240,7 @@ def run_single_replication(fn, L=15, ell=3, nt=45, n_test=30, noise_std=0.01, se
         R_train = np.exp(-theta_q_opt * D_x_train)
         K_train = R_train * (M_train @ th_opt @ M_train.T) + (noise_std**2) * np.eye(nt)
         e_K = np.linalg.eigvalsh(K_train)
-        cond_K = np.max(e_K) / max(1e-12, np.min(e_K))
+        cond_K = float(np.max(e_K) / max(1e-12, np.min(e_K)))
 
         # Prediction on test set
         R_test = np.exp(-theta_q_opt * D_x_test)
@@ -237,11 +249,21 @@ def run_single_replication(fn, L=15, ell=3, nt=45, n_test=30, noise_std=0.01, se
             L_chol = np.linalg.cholesky(K_train)
             alpha = np.linalg.solve(L_chol.T, np.linalg.solve(L_chol, y_train))
             y_pred = K_cross @ alpha
-            rmse = np.sqrt(np.mean((y_pred - y_clean_test)**2))
+            rmse = float(np.sqrt(np.mean((y_pred - y_clean_test)**2)))
+            cholesky_ok = True
         except np.linalg.LinAlgError:
             rmse = 5.0  # Breakdown penalty
+            cholesky_ok = False
 
-        results[strat] = {'cond': cond_K, 'rmse': rmse}
+        results[strat] = {
+            'cond': cond_K,
+            'rmse': rmse,
+            'runtime_s': runtime_s,
+            'nit': total_nit,
+            'nfev': total_nfev,
+            'converged': best_ok and cholesky_ok,
+            'nll': float(best_nll),
+        }
 
     return results
 
