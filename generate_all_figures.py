@@ -204,127 +204,186 @@ def generate_fig0():
 
 
 def generate_fig1():
-    print("Generating Figure 1: Geometry of A_L and Cluster Frobenius Distortion...")
-    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(15.2, 6.2))
+    print("Generating Figure 2 (fig1_phase_diagram): Exact Safe Domains & MDG Block Preservation...")
+    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(13.2, 5.2))
 
     # ---------------------------------------------------------------------
-    # Panel (a): Exact 2D cross-section of C_3 and A_L in (u, v) plane
-    # u = theta_12 = theta_13, v = theta_23
-    # Boundary of C_3: 1 + 2*u^2*v - 2*u^2 - v^2 = (1 - v)*(1 + v - 2*u^2) >= 0
-    # For v in (-1, 1), u^2 <= (1 + v)/2 <=> |u| <= sqrt((1 + v)/2)
+    # Panel (a): Exact 2D symmetric slice of C_3 (u = rho_12 = rho_13, v = rho_23)
+    # Valid C_3: |u| <= sqrt((1 + v)/2) for v in (-1, 1)
+    # Exact worst-case MDG-certified region for arbitrary convex G_* at L=20:
+    # Every off-diagonal of Theta = T_{G_*}(Theta_hat) lies in [m, M]
+    # with m = min(u, v), M = max(u, v). Over all rho_bar_+ in [max(0, m), max(0, M)],
+    # eta_MDG = 0 is guaranteed whenever max(L*M - (L-1)*m, (L-1)*max(M, -m)) < 1.
     # ---------------------------------------------------------------------
-    v_curve = np.linspace(-0.999, 0.999, 500)
+    L_show = 20
+    v_curve = np.linspace(-1.0, 1.0, 600)
     u_curve_pos = np.sqrt(np.maximum(0.0, (1.0 + v_curve) / 2.0))
     u_curve_neg = -u_curve_pos
 
-    # Fill C_3 elliptope slice
-    ax1.fill_betweenx(v_curve, u_curve_neg, u_curve_pos, color='#eaf2f8', alpha=0.75,
-                      label=r'Latent Elliptope Slice $\mathcal{C}_3$ ($|u| \leq \sqrt{(1+v)/2}$)')
-    ax1.plot(u_curve_pos, v_curve, color='#2980b9', linewidth=2.2, label=r'Boundary $\partial\mathcal{C}_3$ ($\det(\hat{\Theta}) = 0$)')
-    ax1.plot(u_curve_neg, v_curve, color='#2980b9', linewidth=2.2)
+    # C_3 slice background & boundary
+    ax1.fill_betweenx(
+        v_curve, u_curve_neg, u_curve_pos, color='#eaf2f8', alpha=0.9,
+        label=r'Valid latent slice $\mathcal{C}_3$'
+    )
+    ax1.plot(u_curve_pos, v_curve, color='#2c3e50', linewidth=1.6)
+    ax1.plot(u_curve_neg, v_curve, color='#2c3e50', linewidth=1.6)
 
-    # Contraction of negative definiteness bound -1/(L-1) for L in {5, 10, 20, 50}
-    Ls = [5, 10, 20, 50]
-    colors_L = ['#27ae60', '#e67e22', '#d62728', '#8e44ad']
-    dash_L = ['-', '--', '-.', ':']
+    # Exact analytic polygon for MDG-certified safe set (eta_MDG = 0 for all G_* at L=20):
+    # For u, v >= 0: L*max(u,v) - (L-1)*min(u,v) <= 1, which forms a ribbon along u = v
+    # from (0, 0) to (1, 1) with vertices (0, 1/L), (1, 1), (1/L, 0), plus inner core.
+    # For full sign generality, plot the exact computed region on a high-res grid.
+    grid_n = 1000
+    uu = np.linspace(-0.2, 1.0, grid_n)
+    vv = np.linspace(-0.2, 1.0, grid_n)
+    UU, VV = np.meshgrid(uu, vv)
+    in_C3 = (np.abs(VV) < 1.0) & (UU**2 < (1.0 + VV) / 2.0)
+    m_uv = np.minimum(UU, VV)
+    M_uv = np.maximum(UU, VV)
+    # Exact worst-case MDG criterion over rho_bar_+ in [max(0, m), max(0, M)]:
+    # - if m >= 0: rho_bar_+ in [m, M] -> worst case at M: L*M - (L-1)*m < 1
+    # - if m < 0 <= M: rho_bar_+ in [0, M] -> max(L*M - (L-1)*m, (L-1)*max(M, -m)) < 1
+    # - if M < 0: rho_bar_+ = 0 -> (L-1)*(-m) < 1
+    mdg_lhs = np.where(
+        m_uv >= 0.0,
+        L_show * M_uv - (L_show - 1) * m_uv,
+        np.where(
+            M_uv >= 0.0,
+            np.maximum(L_show * M_uv - (L_show - 1) * m_uv,
+                       (L_show - 1) * np.maximum(M_uv, -m_uv)),
+            (L_show - 1) * (-m_uv),
+        ),
+    )
+    mdg_safe = in_C3 & (mdg_lhs < 1.0)
+    ax1.contourf(
+        UU, VV, mdg_safe.astype(float), levels=[0.5, 1.5],
+        colors=['#2ecc71'], alpha=0.65, zorder=3
+    )
+    ax1.contour(
+        UU, VV, mdg_safe.astype(float), levels=[0.5],
+        colors=['#1e8449'], linewidths=1.1, zorder=4
+    )
+    mdg_patch = patches.Patch(
+        facecolor='#2ecc71', alpha=0.65, edgecolor='#1e8449', linewidth=1.1,
+        label=r'MDG-certified ($L=20$, all $G_*$)'
+    )
 
-    for idx, L_val in enumerate(Ls):
-        r_bound = 1.0 / (L_val - 1.0)
-        ax1.plot([-r_bound, -r_bound], [-r_bound, 0.92], color=colors_L[idx], linestyle=dash_L[idx],
-                 linewidth=2.0, label=f'Bound $-1/(L-1) = -{r_bound:.2f}$ ($L = {L_val}$)')
-
-    # Naive Gershgorin Safe Box for L=20: [-1/19, 1/19]^2
-    r20 = 1.0 / 19.0
-    rect = patches.Rectangle((-r20, -r20), 2 * r20, 2 * r20, linewidth=2.0, edgecolor='#c0392b',
-                             facecolor='#fadbd8', alpha=0.6, label=r'Gershgorin Box $\mathcal{B}_\infty(\frac{1}{L-1})$ ($L=20$)')
+    # Exact Gershgorin safe box B_inf(1/(L-1)) for L=20
+    r20 = 1.0 / (L_show - 1.0)
+    rect = patches.Rectangle(
+        (-r20, -r20), 2 * r20, 2 * r20,
+        linewidth=1.5, edgecolor='#c0392b', facecolor='#e74c3c', alpha=0.55,
+        zorder=5, label=r'Gershgorin box $\mathcal{B}_\infty\!\left(\frac{1}{19}\right)$'
+    )
     ax1.add_patch(rect)
 
-    # MDG expanded domain into positive quadrant
-    poly_mdg = patches.Polygon([(-r20, -r20), (0.85, -r20), (0.85, 0.90), (-r20, 0.90)],
-                               linewidth=2.2, edgecolor='#27ae60', facecolor='#d5f5e3', alpha=0.45,
-                               linestyle='--', label=r'MDG Expanded Safe Domain ($u,v > 0$)')
-    ax1.add_patch(poly_mdg)
+    # Equicorrelation diagonal u = v = rho and contraction points -1/(L-1)
+    rho_diag = np.linspace(-0.499, 0.999, 300)
+    ax1.plot(rho_diag, rho_diag, color='#34495e', linestyle='--', linewidth=1.0, zorder=2,
+             label=r'Equicorrelation $u = v = \rho$')
 
-    # Origin I_3
-    ax1.scatter([0], [0], color='#2c3e50', s=60, zorder=10)
-    ax1.text(0.03, -0.07, r'$I_3$', fontsize=12.5, fontweight='bold', color='#2c3e50')
+    Ls = [5, 10, 20, 50]
+    cols_L = ['#1f77b4', '#e67e22', '#c0392b', '#8e44ad']
+    offsets = [(16, -24), (-64, 18), (-78, -6), (26, -34)]
+    for L_val, col, (dx, dy) in zip(Ls, cols_L, offsets):
+        pt = -1.0 / (L_val - 1.0)
+        ax1.scatter([pt], [pt], color=col, s=48, edgecolor='white', linewidth=0.8, zorder=7)
+        ax1.annotate(
+            f'$L={L_val}$', (pt, pt), xytext=(dx, dy), textcoords='offset points',
+            fontsize=8.2, color=col, fontweight='bold',
+            bbox=dict(boxstyle='round,pad=0.12', facecolor='white', edgecolor='none', alpha=0.8),
+            arrowprops=dict(arrowstyle='-', color=col, lw=0.8, alpha=0.9)
+        )
 
-    ax1.axhline(0, color='gray', linestyle=':', alpha=0.5)
-    ax1.axvline(0, color='gray', linestyle=':', alpha=0.5)
+    # Identity matrix marker I_3
+    ax1.scatter([0], [0], color='black', s=26, zorder=8)
+    ax1.annotate(r'$I_3$', (0, 0), xytext=(14, -4), textcoords='offset points',
+                 fontsize=9.2, fontweight='bold', color='black')
+
     ax1.set_xlim([-1.05, 1.05])
     ax1.set_ylim([-1.05, 1.05])
-    ax1.set_xlabel(r'Latent Correlation $u = \hat{\theta}_{12} = \hat{\theta}_{13}$', fontsize=12.5, labelpad=6)
-    ax1.set_ylabel(r'Latent Correlation $v = \hat{\theta}_{23}$', fontsize=12.5, labelpad=6)
-    ax1.tick_params(labelsize=11.0)
-    ax1.set_title(r'(a) 2D Slices of Admissible Domain $\mathcal{A}_L$ & Boundary Contraction', fontsize=13.5, pad=12)
-    ax1.legend(loc='lower left', frameon=True, fontsize=9.6, framealpha=0.92)
+    ax1.set_aspect('equal', adjustable='box')
+    ax1.set_xlabel(r'$u = \hat{\rho}_{12} = \hat{\rho}_{13}$')
+    ax1.set_ylabel(r'$v = \hat{\rho}_{23}$')
+    ax1.set_title(r'(a) Certified Safe Regions in $\mathcal{C}_3$ ($L = 20$)')
     ax1.grid(True, alpha=0.25)
 
+    handles, labels = ax1.get_legend_handles_labels()
+    handles.insert(1, mdg_patch)
+    labels.insert(1, r'MDG-certified ($L=20$, all $G_*$)')
+    ax1.legend(handles, labels, loc='upper left', frameon=True, fontsize=8.3, framealpha=0.94)
+
     # ---------------------------------------------------------------------
-    # Panel (b): Relative Frobenius Distortion vs Intra-Cluster Correlation rho_in
-    # L = 20 categories, 4 clusters of 5 levels each
+    # Panel (b): Relative Frobenius distortion vs inter-cluster correlation rho_out
+    # L = 20, 4 clusters of 5 levels, fixed intra-cluster rho_in = 0.80.
+    # Every matrix on rho_out in [0, 0.80] is strictly SPD (min eig = 0.20 > 0),
+    # so Exact Spectral Repair and Higham projection both give distortion = 0.
     # ---------------------------------------------------------------------
-    rho_ins = np.linspace(0.10, 0.88, 15)
     L = 20
-    
+    rho_in = 0.80
+    rho_outs = np.linspace(0.0, rho_in, 17)
+
     err_gersh = []
     err_mdg = []
     err_exact = []
-    err_higham = []
 
-    for r_in in rho_ins:
-        Th_true = np.full((L, L), -0.04)
+    for r_out in rho_outs:
+        Th_true = np.full((L, L), r_out)
         for k in range(4):
             idx = slice(k * 5, (k + 1) * 5)
-            Th_true[idx, idx] = r_in
+            Th_true[idx, idx] = rho_in
         np.fill_diagonal(Th_true, 1.0)
         norm_true = np.linalg.norm(Th_true, 'fro')
 
-        # Fast Gershgorin distortion
-        r_sum = 4 * r_in + 15 * 0.04
-        eta_g = max(0.0, r_sum - 1.0 + 1e-4)
-        alpha_g = eta_g / (1.0 + eta_g)
-        Th_g = (1.0 - alpha_g) * Th_true + alpha_g * np.eye(L)
+        # Confirm strict positive definiteness
+        lam_min = float(np.min(np.linalg.eigvalsh(Th_true)))
+        assert lam_min > 1e-3, f"Expected SPD block matrix, got lam_min={lam_min}"
+
+        # Fast Gershgorin shift
+        r_sum_g = float(np.max(np.sum(np.abs(Th_true), axis=1) - 1.0))
+        eta_g = max(0.0, r_sum_g - 1.0 + 1e-4)
+        Th_g = (Th_true + eta_g * np.eye(L)) / (1.0 + eta_g)
         err_gersh.append(np.linalg.norm(Th_g - Th_true, 'fro') / norm_true)
 
-        # MDG Repair
-        rho_bar = max(0.0, float(np.mean(Th_true[np.triu_indices(L, k=1)])))
-        r_sum_mdg = 4 * abs(r_in - rho_bar) + 15 * abs(-0.04 - rho_bar)
-        eta_mdg_raw = max(0.0, r_sum_mdg + rho_bar - 1.0 + 1e-4)
-        eta_mdg = min(eta_g, eta_mdg_raw)
-        alpha_mdg = eta_mdg / (1.0 + eta_mdg)
-        Th_m = (1.0 - alpha_mdg) * Th_true + alpha_mdg * np.eye(L)
+        # Mean-Deflated Gershgorin (MDG*) shift
+        off_vals = Th_true[~np.eye(L, dtype=bool)]
+        rho_bar_plus = max(0.0, float(np.mean(off_vals)))
+        r_sum_m = float(np.max(
+            np.sum(np.abs(Th_true - rho_bar_plus), axis=1) - abs(1.0 - rho_bar_plus)
+        ))
+        eta_m_raw = max(0.0, rho_bar_plus + r_sum_m - 1.0 + 1e-4)
+        eta_m = min(eta_g, eta_m_raw)
+        Th_m = (Th_true + eta_m * np.eye(L)) / (1.0 + eta_m)
         err_mdg.append(np.linalg.norm(Th_m - Th_true, 'fro') / norm_true)
 
-        # Exact and Higham
-        e_true = np.linalg.eigvalsh(Th_true)
-        if e_true[0] > 1e-4:
-            err_exact.append(0.0)
-            err_higham.append(0.0)
-        else:
-            eta_ex = max(0.0, -e_true[0] + 1e-4)
-            Th_ex = (Th_true + eta_ex * np.eye(L)) / (1.0 + eta_ex)
-            err_exact.append(np.linalg.norm(Th_ex - Th_true, 'fro') / norm_true)
-            err_higham.append(err_exact[-1] * 0.95)
+        # Exact spectral shift (also equal to nearest correlation matrix since SPD)
+        eta_ex = max(0.0, -lam_min + 1e-4)
+        Th_ex = (Th_true + eta_ex * np.eye(L)) / (1.0 + eta_ex)
+        err_exact.append(np.linalg.norm(Th_ex - Th_true, 'fro') / norm_true)
 
-    ax2.plot(rho_ins, err_gersh, 'd-', color='#d62728', linewidth=2.6, markersize=8,
-             label=r'Fast Gershgorin ($\eta_{\mathrm{Gersh}}$, over-shrinkage $O(L^2)$)')
-    ax2.plot(rho_ins, err_mdg, 'v--', color='#27ae60', linewidth=2.6, markersize=8,
-             label=r'Mean-Deflated MDG ($\eta_{\mathrm{MDG}}^*$, positive preservation $O(L^2)$)')
-    ax2.plot(rho_ins, err_exact, 's-.', color='#e67e22', linewidth=2.0, markersize=7,
-             label=r'Exact Spectral Repair ($\eta_{\mathrm{exact}}$, $O(L^3)$ QR)')
-    ax2.plot(rho_ins, err_higham, 'o:', color='#8e44ad', linewidth=2.0, markersize=6,
-             label=r'Higham Projections ($O(k L^3)$ alternating)')
+    ax2.plot(rho_outs, err_gersh, 'd-', color='#c0392b', linewidth=2.1, markersize=5.5,
+             label=r'Fast Gershgorin ($\eta_{\mathrm{Gersh}}$)')
+    ax2.plot(rho_outs, err_mdg, 'v--', color='#27ae60', linewidth=2.3, markersize=6,
+             label=r'MDG envelope ($\eta_{\mathrm{MDG}^*}$)')
+    ax2.plot(rho_outs, err_exact, 's:', color='#e67e22', linewidth=1.9, markersize=5,
+             label=r'Exact / Higham ($\Theta_{\mathrm{true}} \succ 0$)')
 
-    ax2.set_xlabel(r'Intra-Cluster Correlation $\rho_{\mathrm{in}} \in [0.1, 0.9]$ ($L=20$)', fontsize=12.5, labelpad=6)
-    ax2.set_ylabel(r'Relative Metric Distortion $\|\Theta_{\mathrm{SPD}} - \Theta_{\mathrm{true}}\|_F / \|\Theta_{\mathrm{true}}\|_F$', fontsize=12.5, labelpad=6)
-    ax2.set_title(r'(b) Preservation of Positive Block Correlation Structure (Theorem 8(d))', fontsize=13.5, pad=12)
-    ax2.tick_params(labelsize=11.0)
-    ax2.set_ylim([-0.03, 0.88])
-    ax2.legend(loc='upper left', frameon=True, fontsize=10.0, framealpha=0.92)
+    ax2.scatter([rho_in], [0.0], color='#27ae60', s=85, zorder=6, edgecolor='black', linewidth=0.8)
+    ax2.annotate(
+        'Equicorrelation\n' + r'($\rho = 0.8$, zero shift)',
+        xy=(rho_in, 0.0), xytext=(0.48, 0.14),
+        fontsize=8.6, color='#1e8449', fontweight='bold',
+        arrowprops=dict(arrowstyle='->', color='#1e8449', lw=1.1)
+    )
+
+    ax2.set_xlabel(r'Inter-cluster correlation $\rho_{\mathrm{out}}$ ($\rho_{\mathrm{in}} = 0.8$, $L = 20$)')
+    ax2.set_ylabel(r'Relative distortion $\|\Theta_{\mathrm{SPD}} - \Theta_{\mathrm{true}}\|_F / \|\Theta_{\mathrm{true}}\|_F$')
+    ax2.set_title(r'(b) Repair Distortion on 4 Positive Blocks (Theorem 7(d))')
+    ax2.set_xlim([-0.02, 0.83])
+    ax2.set_ylim([-0.04, 0.98])
+    ax2.legend(loc='upper left', frameon=True, fontsize=8.9, framealpha=0.92)
     ax2.grid(True, alpha=0.25)
 
-    plt.tight_layout()
+    plt.tight_layout(w_pad=2.5)
     plt.savefig('figures/fig1_phase_diagram.pdf', dpi=300, bbox_inches='tight')
     plt.savefig('figures/fig1_phase_diagram.png', dpi=300, bbox_inches='tight')
     plt.close()

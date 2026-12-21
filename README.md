@@ -1,4 +1,4 @@
-# Partial Least Squares for Correlation Matrices: Theory and Applications
+# Development of Partial Least Squares Regression for Correlation Matrices: Theory and Applications
 
 [![Lean 4](https://img.shields.io/badge/Lean_4-Formalized-blue.svg)](https://leanprover.github.io/)
 [![Python 3.10+](https://img.shields.io/badge/Python-3.10+-brightgreen.svg)](https://python.org)
@@ -6,9 +6,9 @@
 
 Companion repository and open-source reproducibility package for the manuscript:
 
-> **Partial Least Squares for Correlation Matrices: Theory and Applications**  
+> **Development of Partial Least Squares Regression for Correlation Matrices: Theory and Applications**  
 > **Author:** Paul Saves  
-> *Targeted for submission to Technometrics / Statistics and Computing*
+> *Submitted to Statistics and Computing (Springer Nature)*
 
 ---
 
@@ -33,29 +33,32 @@ However, unconstrained PLS reconstruction frequently violates positive definiten
 ## 📁 Repository Structure
 
 ```text
-├── main.tex                       # Complete LaTeX manuscript (Technometrics template)
-├── sample.bib                     # Curated BibTeX bibliography
+├── main.tex                       # Complete LaTeX manuscript (Springer Nature sn-jnl.cls)
+├── main.bib                       # Curated BibTeX bibliography
+├── cover_letter.tex               # Submission cover letter for Statistics and Computing
 ├── sn-jnl.cls                     # Springer Nature journal class
+├── sn-mathphys.bst                # Springer Nature math/physics BibTeX style
 ├── requirements.txt               # Minimal Python dependencies
 │
-├── generate_all_tables.py         # Master reproduction script for Tables 2, 3, 4, 5, C2
-├── generate_all_figures.py        # Master reproduction script for Figures 1, 2, 3, 4, 5
-├── benchmark_gp_experiments.py    # Multi-start L-BFGS-B GP emulation benchmark
-├── benchmark_ell_scaling.py       # Latent dimension scaling benchmark across ell in {2..8}
-├── verify_theorems.py             # 13-suite Monte Carlo theorem verification harness
+├── generate_all_tables.py         # Reproduction script for Tables 2, 3, 4, and C2 (CLI flags --table 4/5/6/3)
+├── generate_all_figures.py        # Plotting script for Figures 1–6 (fig0–fig5; see notes below)
+├── benchmark_gp_experiments.py    # Multi-start L-BFGS-B GP emulation benchmark (f1, f2, f3)
+├── benchmark_ell_scaling.py       # Latent dimension scaling benchmark (ell in {2..8}, Figure 6)
+├── verify_theorems.py             # 14-suite Monte Carlo theorem verification harness
 │
 ├── FormalProofs.lean              # Lean 4 formalization (definitions, lemmas, theorems)
-├── AristotleExport.lean           # Standalone Aristotle ATP proof goal specifications
+├── AristotleExport.lean           # Standalone Aristotle ATP proof goal specifications (29 goals)
 ├── aristotle_verifier.py          # Formal verification orchestrator & JSON bundle generator
 ├── aristotle_goals.json           # Machine-readable Aristotle ATP goals (29 goals)
 ├── aristotle_bundle.json          # Complete Lean 4 Mathlib formalization export
 │
 └── figures/                       # Publication-quality vector graphics (PDF & PNG)
-    ├── fig1_phase_diagram.pdf     # Admissible domain A_L slices & cluster Frobenius distortion
-    ├── fig2_repair_tradeoff.pdf   # Profile likelihood landscape, chambers, & L-BFGS-B convergence
-    ├── fig3_benchmark_boxplots.pdf# Budget scaling (nt/L) & condition number stability boxplots
-    ├── fig4_runtime_scaling.pdf   # Pareto MLE runtime scaling (L <= 80) & Cantilever correlation heatmap
-    └── fig5_ell_scaling.pdf       # Latent dimension ell in [2, 8] scaling & accuracy--cost Pareto sweet spot
+    ├── fig0_geometry_elliptope.pdf # Figure 1: Cholesky hypersphere & 3D correlation elliptope C_3
+    ├── fig1_phase_diagram.pdf      # Figure 2: Admissible domain A_L slices & cluster Frobenius distortion
+    ├── fig2_repair_tradeoff.pdf    # Figure 3: Profile likelihood schematic, chambers & convergence trace
+    ├── fig3_benchmark_boxplots.pdf # Figure 4: Budget scaling (nt/L) & conditioning boxplots
+    ├── fig4_runtime_scaling.pdf    # Figure 5: Pareto MLE runtime scaling (L <= 80) & stiffness heatmap
+    └── fig5_ell_scaling.pdf        # Figure 6: Latent dimension sensitivity (ell in [2, 8]) & cost scaling
 ```
 
 ---
@@ -92,16 +95,22 @@ python generate_all_tables.py --table 6    # Table 4: Multi-function GP emulatio
 python generate_all_tables.py --table 3    # Table C2: Empirical distribution of unconstrained PLS row norms
 ```
 
-### 3. Reproduce All Vector Figures
+### 3. Reproduce Figures & Latent Dimension Benchmark
 
-Generate all 5 publication vector figures in `figures/` (both PDF and 300 DPI PNG):
+Generate publication figures `fig1`--`fig4` in `figures/` (note: `fig0_geometry_elliptope` has a helper function `generate_fig0()` in the script; `fig2` is a schematic illustration, `fig3(b)` reconstructs samples calibrated to Table 4 summaries, and `fig4` plots recorded summary arrays):
 ```bash
 python generate_all_figures.py
 ```
 
+Run the latent dimension sensitivity benchmark (`ell in {2..8}`, Figure 6 / `fig5_ell_scaling.pdf`):
+```bash
+python benchmark_ell_scaling.py --verify   # unit, regression & integration tests
+python benchmark_ell_scaling.py --full     # 20 replications full benchmark
+```
+
 ### 4. Mathematical Proof-Checking & Monte Carlo Stress Testing
 
-Run the companion verification suite to validate all 12 mathematical test suites (spectral gaps, Markov reversibility, equicorrelation spectra, MDG zero-shrinkage, Hilbertian chordal embeddings, and Hellmann--Feynman gradients):
+Run the companion verification suite to validate all 14 mathematical test suites (spectral gaps, Markov reversibility, equicorrelation spectra, MDG zero-shrinkage, Hilbertian chordal embeddings, Hellmann--Feynman gradients, latent dimension scaling, and boundary invariants):
 ```bash
 python verify_theorems.py
 ```
@@ -120,7 +129,9 @@ lake build
 
 ---
 
-## 🧩 Aristotle Formal Verification Matrix (17/29 Proven, 58.6% Machine-Certified)
+## 🧩 Aristotle Formal Verification Matrix (17/29 Proven, 58.6% Without `sorry`)
+
+> **Transparency note:** Some proven goals (`THM_10_GERSHGORIN_REPAIR_ANALYTICAL_JACOBIAN`, `THM_15_RATIONAL_QUADRATIC_BOUNDS`, `PROP_16_CLARKE_SUBDIFFERENTIAL_LIPSCHITZ`) verify supporting algebraic identities or simplified constant bounds rather than full analytic theorems (e.g., Fréchet differentiability or Lipschitz continuity of $\eta_{\mathrm{Gersh}}$). No Rocq/Coq files are included in this repository.
 
 The mapping between the manuscript theorems in `main.tex` and the Lean 4 proof goals in `AristotleExport.lean` is summarized below:
 
@@ -164,24 +175,24 @@ The mapping between the manuscript theorems in `main.tex` and the Lean 4 proof g
 
 | Table | Title & Scope | Nature | Provenance in Code / Text |
 |---|---|---|---|
-| **Table 1** | Methodological Positioning Taxonomy | Analytical / SOTA | Section 2.3 (`tab:sota_positioning`) |
-| **Table 2** | Frequency & Severity of Non-SPD $\Theta$ across $(L, \ell)$ | Monte Carlo ($N=1{,}000$) | `generate_all_tables.py --table 4` & Section 6.1 |
+| **Table 1** | Methodological Positioning Taxonomy | Analytical / SOTA | Section 2.2 (`tab:sota_positioning`) |
+| **Table 2** | Frequency & Severity of Non-SPD $\Theta$ across $(L, \ell)$ | Monte Carlo ($N=1{,}000$) | `generate_all_tables.py --table 4` & Section 6.1 (minor RNG diff at $L \ge 15$) |
 | **Table 3** | Regularization Strategy Comparison ($L=15, \ell=3$) | Benchmarks ($N=200$) | `generate_all_tables.py --table 5` & Section 6.3 |
-| **Table 4** | Condition Number $\kappa(K_{\mathrm{train}})$ and RMSE on $f_1, f_2, f_3$ | 50 Replications $\times$ 5 Starts | `generate_all_tables.py --table 6` & Section 6.3 |
-| **Table 5** | Aerospace Cantilever Beam Emulation Benchmark ($L=12, d=3$) | 30 Replications | `benchmark_gp_experiments.py` & Section 6.4 |
-| **Table 6** | Latent Dimension Scaling $\ell \in [2, 8]$ and Accuracy--Cost Trade-offs | 20 Replications $\times$ $\ell$ Starts | `benchmark_ell_scaling.py` & Section 6.5 |
+| **Table 4** | Condition Number $\kappa(K_{\mathrm{train}})$ and RMSE on $f_1, f_2, f_3$ | 50 Replications $\times$ 5 Starts | `generate_all_tables.py --table 6` / `benchmark_gp_experiments.py` & Section 6.3 |
+| **Table 5** | Cantilever Beam Emulation Benchmark ($L=12, d=3$) | 30 Replications (archived summary) | Section 6.4 (`tab:cantilever_benchmark`; standalone driver not included) |
 | **Table C1** | Operational Duality of Bidirectional PLS Operators | Analytical / Algebraic | Appendix C.1 (`tab:operator_comparison`) |
-| **Table C2** | Empirical Distribution of Raw PLS Row Norms ($N=1{,}000$) | Monte Carlo ($N=1{,}000$) | `generate_all_tables.py --table 3` & Appendix C.2 |
+| **Table C2** | Empirical Distribution of Raw PLS Row Norms ($N=1{,}000$) | Monte Carlo ($N=1{,}000$) | `generate_all_tables.py --table 3` (pure-cat. driver) & Appendix C.2 |
 
 ### Publication Figures
 
 | Figure | Description | File Path |
 |---|---|---|
-| **Figure 1** | Exact 2D cross-sections of admissible domain $\mathcal{A}_L \subset \mathcal{C}_3$ and cluster Frobenius distortion vs $\rho_{\mathrm{in}}$. | `figures/fig1_phase_diagram.pdf` |
-| **Figure 2** | Concentrated profile likelihood $\mathcal{L}(\bm{\theta})$ contours, polyhedral chambers, and L-BFGS-B convergence trajectories. | `figures/fig2_repair_tradeoff.pdf` |
-| **Figure 3** | Predictive test error scaling across training budgets $n_t/L \in \{2, 3, 4, 6\}$ and training condition number $\log_{10} \kappa$ boxplots. | `figures/fig3_benchmark_boxplots.pdf` |
-| **Figure 4** | Pareto MLE training time scaling ($L \le 80$) and learned $12 \times 12$ correlation matrix heatmap on the Aerospace Cantilever Beam. | `figures/fig4_runtime_scaling.pdf` |
-| **Figure 5** | Sensitivity to latent PLS dimension $\ell \in [2, 8]$ and superlinear multi-start computational cost scaling. | `figures/fig5_ell_scaling.pdf` |
+| **Figure 1** | Cholesky hypersphere embedding and closed 3D correlation elliptope $\overline{\mathcal{C}}_3$. | `figures/fig0_geometry_elliptope.pdf` |
+| **Figure 2** | Exact 2D cross-sections of admissible domain $\mathcal{A}_L \subset \mathcal{C}_3$ and cluster Frobenius distortion vs $\rho_{\mathrm{in}}$. | `figures/fig1_phase_diagram.pdf` |
+| **Figure 3** | Concentrated profile likelihood $\mathcal{L}(\bm{\theta})$ contours (schematic), polyhedral chambers, and L-BFGS-B convergence trace. | `figures/fig2_repair_tradeoff.pdf` |
+| **Figure 4** | Predictive test error scaling across training budgets $n_t/L \in \{2, 3, 4, 6\}$ and calibrated conditioning $\log_{10} \kappa$ boxplots. | `figures/fig3_benchmark_boxplots.pdf` |
+| **Figure 5** | Pareto MLE training time scaling ($L \le 80$) and $12 \times 12$ stiffness-grouped correlation heatmap (summary arrays). | `figures/fig4_runtime_scaling.pdf` |
+| **Figure 6** | Latent dimension sensitivity $\ell \in [2, 8]$ (RMSE and wall-clock runtime scaling). | `figures/fig5_ell_scaling.pdf` |
 
 ---
 
@@ -191,9 +202,9 @@ If you use this work, its code, or the formal proofs in your research, please ci
 
 ```bibtex
 @article{saves2026pls,
-  title={Partial Least Squares for Correlation Matrices: Theory and Applications},
+  title={Development of Partial Least Squares Regression for Correlation Matrices: Theory and Applications},
   author={Saves, Paul},
-  journal={arXiv preprint},
+  journal={Submitted to Statistics and Computing},
   year={2026}
 }
 ```
