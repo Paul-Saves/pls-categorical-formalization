@@ -41,9 +41,9 @@ However, unconstrained PLS reconstruction frequently violates positive definiten
 ├── requirements.txt               # Minimal Python dependencies
 │
 ├── generate_all_tables.py         # Reproduction script for Tables 2, 3, 4, and C2 (CLI flags --table 4/5/6/3)
-├── generate_all_figures.py        # Plotting script for Figures 1–6 (fig0–fig5; see notes below)
+├── generate_all_figures.py        # Plotting script for Figures 1–5 and C1 (fig0–fig5; see notes below)
 ├── benchmark_gp_experiments.py    # Multi-start L-BFGS-B GP emulation benchmark (f1, f2, f3)
-├── benchmark_ell_scaling.py       # Latent dimension scaling benchmark (ell in {2..8}, Figure 6)
+├── benchmark_ell_scaling.py       # Latent dimension scaling benchmark (ell in {2..8}, Figure 5)
 ├── verify_theorems.py             # 14-suite Monte Carlo theorem verification harness
 │
 ├── FormalProofs.lean              # Lean 4 formalization (definitions, lemmas, theorems)
@@ -54,11 +54,11 @@ However, unconstrained PLS reconstruction frequently violates positive definiten
 │
 └── figures/                       # Publication-quality vector graphics (PDF & PNG)
     ├── fig0_geometry_elliptope.pdf # Figure 1: Cholesky hypersphere & 3D correlation elliptope C_3
-    ├── fig1_phase_diagram.pdf      # Figure 2: Admissible domain A_L slices & cluster Frobenius distortion
-    ├── fig2_repair_tradeoff.pdf    # Figure 3: Profile likelihood schematic, chambers & convergence trace
-    ├── fig3_benchmark_boxplots.pdf # Figure 4: Budget scaling (nt/L) & conditioning boxplots
-    ├── fig4_runtime_scaling.pdf    # Figure 5: Pareto MLE runtime scaling (L <= 80) & stiffness heatmap
-    └── fig5_ell_scaling.pdf        # Figure 6: Latent dimension sensitivity (ell in [2, 8]) & cost scaling
+    ├── fig1_phase_diagram.pdf      # Figure C1 (Appendix C.5): Certified safe regions & MDG distortion
+    ├── fig2_repair_tradeoff.pdf    # Figure 2: Profile likelihood schematic, chambers & convergence trace
+    ├── fig3_benchmark_boxplots.pdf # Figure 3: Budget scaling (nt/L) & conditioning boxplots
+    ├── fig4_runtime_scaling.pdf    # Figure 4: Pareto MLE runtime scaling (L <= 80) & stiffness heatmap
+    └── fig5_ell_scaling.pdf        # Figure 5: Latent dimension sensitivity (ell in [2, 8]) & cost scaling
 ```
 
 ---
@@ -102,7 +102,7 @@ Generate publication figures `fig1`--`fig4` in `figures/` (note: `fig0_geometry_
 python generate_all_figures.py
 ```
 
-Run the latent dimension sensitivity benchmark (`ell in {2..8}`, Figure 6 / `fig5_ell_scaling.pdf`):
+Run the latent dimension sensitivity benchmark (`ell in {2..8}`, Figure 5 / `fig5_ell_scaling.pdf`):
 ```bash
 python benchmark_ell_scaling.py --verify   # unit, regression & integration tests
 python benchmark_ell_scaling.py --full     # 20 replications full benchmark
@@ -188,11 +188,11 @@ The mapping between the manuscript theorems in `main.tex` and the Lean 4 proof g
 | Figure | Description | File Path |
 |---|---|---|
 | **Figure 1** | Cholesky hypersphere embedding and closed 3D correlation elliptope $\overline{\mathcal{C}}_3$. | `figures/fig0_geometry_elliptope.pdf` |
-| **Figure 2** | Exact 2D cross-sections of admissible domain $\mathcal{A}_L \subset \mathcal{C}_3$ and cluster Frobenius distortion vs $\rho_{\mathrm{in}}$. | `figures/fig1_phase_diagram.pdf` |
-| **Figure 3** | Concentrated profile likelihood $\mathcal{L}(\bm{\theta})$ contours (schematic), polyhedral chambers, and L-BFGS-B convergence trace. | `figures/fig2_repair_tradeoff.pdf` |
-| **Figure 4** | Predictive test error scaling across training budgets $n_t/L \in \{2, 3, 4, 6\}$ and calibrated conditioning $\log_{10} \kappa$ boxplots. | `figures/fig3_benchmark_boxplots.pdf` |
-| **Figure 5** | Pareto MLE training time scaling ($L \le 80$) and $12 \times 12$ stiffness-grouped correlation heatmap (summary arrays). | `figures/fig4_runtime_scaling.pdf` |
-| **Figure 6** | Latent dimension sensitivity $\ell \in [2, 8]$ (RMSE and wall-clock runtime scaling). | `figures/fig5_ell_scaling.pdf` |
+| **Figure 2** | Concentrated profile likelihood $\mathcal{L}(\bm{\theta})$ contours (schematic), polyhedral chambers, and L-BFGS-B convergence trace. | `figures/fig2_repair_tradeoff.pdf` |
+| **Figure 3** | Predictive test error scaling across training budgets $n_t/L \in \{2, 3, 4, 6\}$ and calibrated conditioning $\log_{10} \kappa$ boxplots. | `figures/fig3_benchmark_boxplots.pdf` |
+| **Figure 4** | Pareto MLE training time scaling ($L \le 80$) and $12 \times 12$ stiffness-grouped correlation heatmap (summary arrays). | `figures/fig4_runtime_scaling.pdf` |
+| **Figure 5** | Latent dimension sensitivity $\ell \in [2, 8]$ (RMSE and wall-clock runtime scaling). | `figures/fig5_ell_scaling.pdf` |
+| **Figure C1** | Certified $\mathcal{O}(L^2)$ safe domains in $\mathcal{C}_3$ and MDG distortion on 4 SPD positive blocks (Appendix C.5). | `figures/fig1_phase_diagram.pdf` |
 
 ---
 
